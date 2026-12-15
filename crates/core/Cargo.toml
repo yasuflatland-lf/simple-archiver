@@ -9,7 +9,7 @@ chardetng = "1.0"
 encoding_rs = "0.8"
 tokio = { version = "1", features = ["fs", "io-util", "rt", "sync"] }
 tokio-util = "0.7.18"
-walkdir = "2"
+walkdir = "3"
 thiserror = "2"
 tempfile = "3"
 unrar = "0.5"
@@ -21,7 +21,7 @@ lalrpop-util = "0.23"
 [dev-dependencies]
 mockall = "=0.15.0"
 tokio = { version = "=1.53.3", features = ["macros", "rt-multi-thread", "time"] }
-zip = "=8.6.0"
+zip = "=9.9.0"
 
 [build-dependencies]
 lalrpop = "0.23"
