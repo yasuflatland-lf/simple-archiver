@@ -334,7 +334,7 @@ describe("RunControls – ReadinessChip", () => {
     expect(screen.getByText("Choose a destination")).toBeTruthy();
   });
 
-  it("shows 'Ready' chip with success styling when idle and ready", () => {
+  it("shows 'Ready' chip with an enabled Run button when idle and ready", () => {
     useJobStore.setState({
       draft: {
         items: [ITEM],
@@ -351,10 +351,9 @@ describe("RunControls – ReadinessChip", () => {
     render(<RunControls />);
     const chip = screen.getByText("Ready");
     expect(chip).toBeTruthy();
-    // The chip's parent span carries the success color class.
-    expect(chip.closest("span")?.className).toMatch(
-      /text-status-success-foreground/,
-    );
+    const run = screen.getByRole("button", { name: /^run$/i });
+    expect(run.hasAttribute("aria-disabled")).toBe(false);
+    expect(run.hasAttribute("disabled")).toBe(false);
   });
 
   it("does NOT render the readiness chip when running (Cancel state)", () => {

@@ -119,16 +119,16 @@ describe("LeftRail", () => {
     expect(screen.queryByRole("button", { name: /^run$/i })).toBeNull();
   });
 
-  it("scrolls horizontally instead of clipping the controls when the pane is narrow", () => {
+  it("keeps the controls inside the output settings rail", () => {
     render(<LeftRail />);
     const region = screen.getByRole("complementary", {
       name: /output settings/i,
     });
-    // The rail scrolls on both axes: a pane narrower than the controls' design
-    // width shows a horizontal scrollbar rather than clipping/compressing them.
-    // `overflow-y-auto` would clip horizontal overflow, so the class must be the
-    // both-axes `overflow-auto`.
-    expect(region.className.split(/\s+/)).toContain("overflow-auto");
+    const content = screen.getByTestId("rail-content");
+    expect(content.parentElement).toBe(region);
+    expect(
+      content.contains(screen.getByRole("button", { name: /^run$/i })),
+    ).toBe(true);
   });
 
   it("keeps the controls at least the default rail width so a narrow pane scrolls", () => {

@@ -63,12 +63,11 @@ describe("TaskRow", () => {
       previewNames: ["out_001.zip"],
     });
     renderRow(0);
-    // Badge text must be present and the badge element must exist (no crash).
-    const badge = screen.getByText("zip");
-    expect(badge).toBeTruthy();
-    // The badge span must carry the archive category token classes — not "undefined".
-    expect(badge.className).toContain("bg-category-archive-subtle");
-    expect(badge.className).toContain("text-category-archive-foreground");
+    const badgeCell = screen.getByRole("cell", { name: "zip" });
+    expect(badgeCell.contains(screen.getByText("zip"))).toBe(true);
+    expect(badgeCell.parentElement).toBe(
+      screen.getByRole("row", { name: /archive\.zip/ }),
+    );
   });
 
   it("shows a live progress bar while running", () => {

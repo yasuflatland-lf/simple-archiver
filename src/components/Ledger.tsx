@@ -3,6 +3,11 @@ import { useEffect, useState } from "react";
 
 import type { ProgressEvent } from "@/bindings/ProgressEvent";
 import type { TaskResultDto } from "@/bindings/TaskResultDto";
+import {
+  TONE_BADGE_CLASS,
+  TONE_FILL_CLASS,
+  TONE_TEXT_CLASS,
+} from "@/components/status-tone";
 import { Button } from "@/components/ui/button";
 import { formatBytes } from "@/lib/format";
 import { basename } from "@/lib/path";
@@ -98,13 +103,7 @@ function LedgerRow({
           stays aligned with Copy at the right. */}
       <td className="py-2 pr-3 font-mono text-xs whitespace-nowrap">
         {result.status === "failed" || result.status === "skipped" ? (
-          <span
-            className={
-              result.status === "failed"
-                ? "text-status-danger-foreground"
-                : "text-status-warning-foreground"
-            }
-          >
+          <span className={TONE_TEXT_CLASS[statusVisual(result.status).tone]}>
             {result.reason}
           </span>
         ) : (
@@ -197,15 +196,15 @@ export function Ledger() {
   if (failed) sublineParts.push(`${failed} failed`);
   const subline = sublineParts.join(" · ");
 
-  // Proportion bar segments in a stable visual order, omitting empty ones. The
-  // status-*-foreground tokens are already registered (used as text colors), so
-  // the bg-* variants resolve.
-  const segments = [
-    { key: "succeeded", n: succeeded, bg: "bg-status-success-foreground" },
-    { key: "skipped", n: skipped, bg: "bg-status-warning-foreground" },
-    { key: "cancelled", n: cancelled, bg: "bg-status-warning-foreground" },
-    { key: "failed", n: failed, bg: "bg-status-danger-foreground" },
-  ].filter((s) => s.n > 0);
+  // Keep the visual order stable and omit empty outcomes.
+  const segments = (
+    [
+      { key: "succeeded", n: succeeded },
+      { key: "skipped", n: skipped },
+      { key: "cancelled", n: cancelled },
+      { key: "failed", n: failed },
+    ] as const
+  ).filter((s) => s.n > 0);
 
   // Preserve each row's original job-order number before grouping reorders them.
   const entries = results.map((result, index) => ({ result, index }));
@@ -277,7 +276,11 @@ export function Ledger() {
           className="ledger-segment-bar flex h-1.5 overflow-hidden"
         >
           {segments.map((s) => (
-            <div key={s.key} className={s.bg} style={{ flexGrow: s.n }} />
+            <div
+              key={s.key}
+              className={TONE_FILL_CLASS[statusVisual(s.key).tone]}
+              style={{ flexGrow: s.n }}
+            />
           ))}
         </div>
 
@@ -291,7 +294,7 @@ export function Ledger() {
                   <th
                     colSpan={4}
                     scope="rowgroup"
-                    className={`px-4 py-1.5 text-left text-xs font-semibold ${visual.className}`}
+                    className={`px-4 py-1.5 text-left text-xs font-semibold ${TONE_BADGE_CLASS[visual.tone]}`}
                   >
                     <span aria-hidden="true">{visual.icon}</span> {visual.label}{" "}
                     · {group.items.length}

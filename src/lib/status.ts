@@ -1,14 +1,4 @@
-/**
- * The single bridge between a finished task's outcome (the projection of the
- * backend's terminal TaskStatus, surfaced as the JobSummaryDto arrays
- * (`succeeded`/`skipped`/`cancelled`/`failed`)) and its user-facing presentation: a
- * unified label, the visual status-token classes, and a text icon (so status
- * is never communicated by color alone).
- *
- * Owning this in one place keeps the vocabulary consistent across the Ledger
- * and the per-row task list, and keeps the domain-state → visual-token mapping
- * in exactly one location.
- */
+/** Shared labels, tones, and text icons for finished tasks. */
 import type { JobSummaryDto } from "@/bindings/JobSummaryDto";
 import type { ProgressEvent } from "@/bindings/ProgressEvent";
 import { formatBytes } from "@/lib/format";
@@ -19,12 +9,13 @@ import { formatBytes } from "@/lib/format";
 // would silently leave this union stale.
 export type TaskOutcome = "succeeded" | "skipped" | "cancelled" | "failed";
 
+export type StatusTone = "success" | "warning" | "danger";
+
 export interface StatusVisual {
   /** User-facing label. The domain terminal state `Completed` is tallied as a
    *  job-level `succeeded`, shown here as "Succeeded". */
   label: string;
-  /** Tailwind classes wiring the status color tokens (subtle bg + foreground). */
-  className: string;
+  tone: StatusTone;
   /**
    * Text glyph paired with the label so meaning is not color-only; must be a
    * non-empty string (accessibility guarantee: status is never communicated by
@@ -36,22 +27,22 @@ export interface StatusVisual {
 const STATUS_VISUALS: Record<TaskOutcome, StatusVisual> = {
   succeeded: {
     label: "Succeeded",
-    className: "bg-status-success-subtle text-status-success-foreground",
+    tone: "success",
     icon: "✓",
   },
   skipped: {
     label: "No change",
-    className: "bg-status-warning-subtle text-status-warning-foreground",
+    tone: "warning",
     icon: "—",
   },
   cancelled: {
     label: "Cancelled",
-    className: "bg-status-warning-subtle text-status-warning-foreground",
+    tone: "warning",
     icon: "⚠",
   },
   failed: {
     label: "Failed",
-    className: "bg-status-danger-subtle text-status-danger-foreground",
+    tone: "danger",
     icon: "✗",
   },
 };
