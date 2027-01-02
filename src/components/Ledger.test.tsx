@@ -137,6 +137,19 @@ describe("Ledger", () => {
     expect(grid.getAllByRole("separator")).toHaveLength(2);
   });
 
+  it("auto-fits the output and status columns to their content on mount", () => {
+    const bounds = vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockReturnValue(new DOMRect(0, 0, 300, 0));
+    try {
+      renderResults();
+      const row = screen.getByRole("row", { name: /a\.rar/ });
+      expect(row.style.gridTemplateColumns).toContain("308px 308px");
+    } finally {
+      bounds.mockRestore();
+    }
+  });
+
   it("omits heading rows when all tasks succeeded", () => {
     renderResults(successes);
     const group = screen.getByRole("rowgroup", { name: "Succeeded" });
