@@ -1,4 +1,5 @@
 import type { ConflictPolicy } from "@/bindings/ConflictPolicy";
+import { useRadioGroup } from "@/hooks/useRadioGroup";
 import { cn } from "@/lib/utils";
 import { useJobStore } from "@/store/jobStore";
 
@@ -7,6 +8,7 @@ const OPTIONS: { value: ConflictPolicy; label: string }[] = [
   { value: "skip", label: "Skip" },
   { value: "overwrite", label: "Overwrite" },
 ];
+const VALUES = OPTIONS.map((option) => option.value);
 
 /**
  * The "If exists" segmented control shown only in Folder mode. Selecting a
@@ -16,11 +18,9 @@ const OPTIONS: { value: ConflictPolicy; label: string }[] = [
  */
 export function ConflictPolicySelect() {
   const policy = useJobStore((s) => s.draft.conflictPolicy);
-
-  function choose(next: ConflictPolicy) {
-    if (next === policy) return;
+  const radioProps = useRadioGroup(VALUES, policy, (next) => {
     void useJobStore.getState().setConflictPolicy(next);
-  }
+  });
 
   return (
     <div
@@ -28,19 +28,13 @@ export function ConflictPolicySelect() {
       aria-label="If a folder already exists"
       className="inline-flex h-7 rounded-md border border-line-subtle bg-surface-canvas"
     >
-      {OPTIONS.map((opt) => {
+      {OPTIONS.map((opt, index) => {
         const selected = opt.value === policy;
         return (
           <button
             key={opt.value}
+            {...radioProps(index)}
             type="button"
-            // A segmented toggle of buttons in a radiogroup is the intended
-            // pattern here (a native radio input cannot host the segmented
-            // visual treatment); keep the explicit ARIA role.
-            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
-            role="radio"
-            aria-checked={selected}
-            onClick={() => choose(opt.value)}
             className={cn(
               "grow whitespace-nowrap px-1 first:rounded-l-md last:rounded-r-md focus-visible:focus-ring",
               selected
