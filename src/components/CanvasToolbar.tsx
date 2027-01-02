@@ -13,6 +13,7 @@ import {
   tallyOutcomes,
   type ToolbarActionId,
 } from "@/lib/canvas-toolbar";
+import { conflictPolicyCopy } from "@/lib/conflict-policy";
 import { progressPercent } from "@/lib/format";
 import { currentPlatform } from "@/lib/platform";
 import { matchShortcut, shortcutLabel } from "@/lib/shortcuts";
@@ -56,6 +57,7 @@ export function CanvasToolbar({ draggable }: { draggable?: boolean }) {
   const reset = useJobStore((s) => s.reset);
   const clearResults = useJobStore((s) => s.clearResults);
   const run = useRunAction();
+  const { confirmTitle, confirmDescription } = conflictPolicyCopy(outputMode);
   const [clearOpen, setClearOpen] = useState(false);
 
   const itemCount = items.length;
@@ -204,8 +206,8 @@ export function CanvasToolbar({ draggable }: { draggable?: boolean }) {
       />
       <ConfirmDialog
         open={run.confirmOpen}
-        title="Overwrite existing folders?"
-        description="Overwrite removes any existing destination folder before extracting. This cannot be undone."
+        title={confirmTitle}
+        description={confirmDescription}
         confirmLabel="Overwrite and run"
         cancelLabel="Cancel"
         onConfirm={run.confirmOverwrite}
