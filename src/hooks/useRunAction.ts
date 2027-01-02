@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { requiresOverwriteConfirm } from "@/lib/conflict-policy";
 import {
   type Readiness,
   readinessFor,
@@ -42,11 +43,6 @@ export function useRunAction(): RunAction {
   const disabledReason = runUnavailableReason(readiness);
   const canRun = disabledReason === "";
 
-  // Overwrite in Folder mode is destructive (it removes existing folders before
-  // extracting), so it must be confirmed before the job starts.
-  const needsOverwriteConfirm =
-    outputMode === "folder" && conflictPolicy === "overwrite";
-
   function startRun() {
     useJobStore.getState().runJob();
   }
@@ -56,7 +52,7 @@ export function useRunAction(): RunAction {
     // focusable and AT can announce the reason. Guard clicks explicitly because
     // aria-disabled does not suppress them.
     if (!canRun) return;
-    if (needsOverwriteConfirm) {
+    if (requiresOverwriteConfirm(outputMode, conflictPolicy)) {
       setConfirmOpen(true);
       return;
     }
