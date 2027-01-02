@@ -1,11 +1,12 @@
 import { ArrowDownToLine } from "lucide-react";
 
-import { AddSourceButtons } from "@/components/AddSourceButtons";
+import { AddMenu } from "@/components/AddMenu";
+import { Button } from "@/components/ui/button";
 
 /**
  * The empty-state shown in the main region when the queue has no items. Makes
- * drag-and-drop the hero (it accepts both files and folders), with the two
- * browse buttons as the keyboard/no-DnD fallback. `h-full` so it fills the
+ * drag-and-drop the hero (it accepts both files and folders), with a
+ * browse menu as the keyboard/no-DnD fallback. `h-full` so it fills the
  * scroll region and centers its content.
  */
 export function EmptyQueue() {
@@ -21,7 +22,11 @@ export function EmptyQueue() {
       <p className="text-sm">
         Drop .rar / .zip files or whole folders here to queue them.
       </p>
-      <AddSourceButtons />
+      <AddMenu>
+        <Button type="button" variant="outline">
+          Add files or folders
+        </Button>
+      </AddMenu>
     </div>
   );
 }

@@ -5,8 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DraftSnapshot } from "@/bindings/DraftSnapshot";
 import type { JobSummaryDto } from "@/bindings/JobSummaryDto";
 import type { ProgressEvent } from "@/bindings/ProgressEvent";
-import * as archive from "@/lib/archive";
-import { copyText, openPath } from "@/lib/reveal";
+import { copyText } from "@/lib/reveal";
 import { resetJobStore, useJobStore } from "@/store/jobStore";
 
 import { Ledger } from "./Ledger";
@@ -28,13 +27,11 @@ vi.mock("@/lib/archive", () => ({
 
 // Mock the opener/clipboard wrapper so the row actions never reach Tauri.
 vi.mock("@/lib/reveal", () => ({
-  openPath: vi.fn(),
   copyText: vi.fn(),
 }));
 
 beforeEach(() => {
   resetJobStore();
-  vi.mocked(openPath).mockReset();
   vi.mocked(copyText).mockReset();
 });
 
@@ -253,35 +250,16 @@ describe("Ledger", () => {
     expect(within(failedRow).getAllByRole("cell")[0].textContent).toBe("3");
   });
 
-  it("summarises the batch in the header with per-outcome counts", () => {
+  it("leaves the batch heading and actions to the toolbar", () => {
     useJobStore.setState({
-      draft: draftWith(["/in/a.rar", "/in/b.rar", "/in/c.rar"]),
+      draft: draftWith(["/in/a.rar"]),
       summary: MIXED_SUMMARY,
     });
     render(<Ledger />);
-    // Total + a subline that omits zero categories.
-    expect(screen.getByText(/3 archives/i)).toBeTruthy();
-    expect(screen.getByText(/1 succeeded/i)).toBeTruthy();
-    expect(screen.getByText(/1 cancelled/i)).toBeTruthy();
-    expect(screen.getByText(/1 failed/i)).toBeTruthy();
-  });
-
-  it("gives Open folder primary emphasis and Clear an outline treatment", () => {
-    useJobStore.setState({
-      draft: draftWith(["/in/a.rar"], "/out"),
-      summary: MIXED_SUMMARY,
-    });
-    render(<Ledger />);
+    expect(screen.queryByText(/archives/i)).toBeNull();
     expect(
-      screen
-        .getByRole("button", { name: /open folder/i })
-        .getAttribute("data-variant"),
-    ).toBe("default");
-    expect(
-      screen
-        .getByRole("button", { name: /clear results/i })
-        .getAttribute("data-variant"),
-    ).toBe("outline");
+      screen.queryByRole("button", { name: /open folder|clear/i }),
+    ).toBeNull();
   });
 
   it("shows the per-row size from the last progress event keyed by task id", () => {
@@ -473,73 +451,6 @@ describe("Ledger", () => {
     });
   });
 
-  describe("Open folder button", () => {
-    it("opens the output directory when clicked", async () => {
-      vi.mocked(openPath).mockResolvedValue(undefined);
-      useJobStore.setState({
-        draft: draftWith(["/in/a.rar"], "/out/dir"),
-        summary: MIXED_SUMMARY,
-      });
-      render(<Ledger />);
-
-      await userEvent.click(
-        screen.getByRole("button", { name: /open folder/i }),
-      );
-
-      expect(vi.mocked(openPath)).toHaveBeenCalledTimes(1);
-      expect(vi.mocked(openPath)).toHaveBeenCalledWith("/out/dir");
-    });
-
-    it("does not render the Open folder button when outputDir is null", () => {
-      useJobStore.setState({
-        draft: draftWith(["/in/a.rar"], null),
-        summary: MIXED_SUMMARY,
-      });
-      render(<Ledger />);
-      expect(screen.queryByRole("button", { name: /open folder/i })).toBeNull();
-    });
-  });
-
-  describe("Clear button", () => {
-    it("clears the results into a residual last batch when clicked", async () => {
-      // setStartNumber recomputes previews; give it a resolving default so the
-      // clearResults round-trip settles.
-      vi.mocked(archive.previewOutputName).mockResolvedValue("photo_001.zip");
-      vi.mocked(archive.setStartNumber).mockResolvedValue(
-        draftWith([], "/out"),
-      );
-      vi.mocked(archive.clearItems).mockResolvedValue(draftWith([], "/out"));
-      useJobStore.setState({
-        draft: draftWith(["/in/a.rar", "/in/b.rar", "/in/c.rar"]),
-        summary: MIXED_SUMMARY,
-      });
-      render(<Ledger />);
-
-      await userEvent.click(
-        screen.getByRole("button", { name: /clear results/i }),
-      );
-
-      const state = useJobStore.getState();
-      expect(state.cleared).toBe(true);
-      expect(state.lastBatch?.count).toBe(3);
-      expect(state.summary).toBeNull();
-      // Start # auto-continues from 1 by the 3-task count.
-      expect(vi.mocked(archive.setStartNumber)).toHaveBeenCalledWith(4);
-      expect(vi.mocked(archive.clearItems)).toHaveBeenCalledTimes(1);
-    });
-
-    it("labels the Clear control for assistive tech", () => {
-      useJobStore.setState({
-        draft: draftWith(["/in/a.rar"]),
-        summary: MIXED_SUMMARY,
-      });
-      render(<Ledger />);
-      expect(
-        screen.getByRole("button", { name: /clear results/i }),
-      ).toBeTruthy();
-    });
-  });
-
   describe("accessibility", () => {
     it("labels the ledger region and every icon button", () => {
       useJobStore.setState({
@@ -565,47 +476,6 @@ describe("Ledger", () => {
       expect(screen.getByRole("status", { name: /run summary/i })).toBeTruthy();
       // The per-row Copy icon button carries an accessible name.
       expect(screen.getByRole("button", { name: /copy/i })).toBeTruthy();
-    });
-  });
-
-  describe("proportion bar", () => {
-    it("renders one segment per non-empty outcome", () => {
-      useJobStore.setState({
-        draft: draftWith(["/in/a.rar", "/in/b.rar", "/in/c.rar"]),
-        summary: MIXED_SUMMARY,
-      });
-      render(<Ledger />);
-      const bar = screen
-        .getByRole("status", { name: /run summary/i })
-        .querySelector(":scope > [aria-hidden='true']");
-      expect(bar).not.toBeNull();
-      expect((bar as HTMLElement).children).toHaveLength(3);
-    });
-
-    it("renders a single segment when every task shares one outcome", () => {
-      useJobStore.setState({
-        draft: draftWith(["/in/a.rar"]),
-        summary: {
-          succeeded: [10],
-          skipped: [],
-          cancelled: [],
-          failed: [],
-          results: [
-            {
-              taskId: 10,
-              outputName: "out_1.zip",
-              outputPath: "/out/out_1.zip",
-              status: "succeeded",
-              reason: null,
-            },
-          ],
-        },
-      });
-      render(<Ledger />);
-      const bar = screen
-        .getByRole("status", { name: /run summary/i })
-        .querySelector(":scope > [aria-hidden='true']");
-      expect((bar as HTMLElement).children).toHaveLength(1);
     });
   });
 

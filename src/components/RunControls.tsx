@@ -87,7 +87,7 @@ export function RunControls() {
         <ReadinessChip readiness={readiness} />
         <Button
           type="button"
-          variant="brand"
+          variant="default"
           aria-disabled={runDisabled || undefined}
           aria-describedby={runDisabled ? RUN_REASON_ID : undefined}
           title={runReason || undefined}
