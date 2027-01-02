@@ -209,19 +209,16 @@ export function ReorderDndProvider({
     reset();
   }, [enabled, animatedReorder, animatedMoveSelectedTo, reset]);
 
-  // End the gesture on any release/cancel anywhere so a drag never gets stuck.
-  // A still-pending (un-armed) press needs no window backstop: the row's own
-  // onPointerUp -> drop() clears it, and the next press overwrites pendingRef.
+  // Releases and cancellations off the rows must clear pending presses too.
+  // On a row, onPointerUp handles the drop before the event reaches window.
   useEffect(() => {
-    if (draggingIndex === null) return;
-    const end = () => reset();
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
+    window.addEventListener("pointerup", reset);
+    window.addEventListener("pointercancel", reset);
     return () => {
-      window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
+      window.removeEventListener("pointerup", reset);
+      window.removeEventListener("pointercancel", reset);
     };
-  }, [draggingIndex, reset]);
+  }, [reset]);
 
   // Stop any in-flight auto-scroll loop if the provider unmounts mid-drag so the
   // scheduled frame never outlives the component.
@@ -333,10 +330,15 @@ export function useReorderRow(index: number): ReorderRow {
     },
     rowProps: {
       onPointerDown: (event) => {
-        // The grip starts its own immediate drag, and the action buttons must
-        // stay clickable; exclude both so a row-body press never double-fires.
+        // The grip starts its own immediate drag. Leave other controls to
+        // handle their own clicks and resize gestures.
         const target = event.target as HTMLElement;
-        if (target.closest("button, a, input, [data-reorder-handle]")) return;
+        if (
+          target.closest(
+            'button, a, input, [data-reorder-handle], [role="separator"]',
+          )
+        )
+          return;
         startDeferred(index, event);
       },
       onPointerMove: (event) => pointerMoveOnRow(index, event),

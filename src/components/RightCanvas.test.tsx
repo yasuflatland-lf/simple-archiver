@@ -57,8 +57,8 @@ describe("RightCanvas", () => {
     setItems(2);
     render(<RightCanvas />);
     expect(screen.queryByTestId("empty-queue")).toBeNull();
-    // The table chrome from TaskList is present.
-    expect(screen.getByRole("table")).toBeTruthy();
+    // The grid from TaskList is present.
+    expect(screen.getByRole("grid")).toBeTruthy();
     // setItems(2) queues two identical rows, so the basename appears twice.
     expect(screen.getAllByText("a.rar").length).toBe(2);
   });
@@ -129,7 +129,7 @@ describe("RightCanvas", () => {
     expect(
       screen.getByRole("progressbar", { name: /overall progress/i }),
     ).toBeTruthy();
-    expect(screen.getByRole("table")).toBeTruthy();
+    expect(screen.getByRole("grid")).toBeTruthy();
   });
 
   it("renders the run summary when a summary is present", () => {

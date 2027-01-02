@@ -145,12 +145,8 @@ function TaskRowImpl({ index }: TaskRowProps) {
     });
   };
 
-  // Drag affordances: lift the row being dragged so it reads as "picked up"
-  // (translucent + accent tint + elevation, via the `row-dragging` class); draw a
-  // 2px insertion line on the edge where the row would land (a box-shadow, not a
-  // real element, avoids table layout shift). A non-dragged selected row carries
-  // the accent highlight. The whole row is a drag surface, so the grab cursor
-  // lives on the row itself.
+  // App.css draws the drag ring via row-dragging and the insertion line
+  // via data-drop-edge. Keep the selection highlight on other selected rows.
   const rowClassName = [
     "border-b border-border/50 transition-colors",
     // The whole row is a drag surface; show grab at rest, grabbing mid-drag.
@@ -160,16 +156,13 @@ function TaskRowImpl({ index }: TaskRowProps) {
       : row.isSelected
         ? "bg-accent"
         : "hover:bg-muted/30",
-    dnd.dropEdge === "top" && "shadow-[inset_0_2px_0_0_var(--color-primary)]",
-    dnd.dropEdge === "bottom" &&
-      "shadow-[inset_0_-2px_0_0_var(--color-primary)]",
     // While a drag is active, suppress text selection and stop touch-scroll from
     // hijacking the gesture. Applied only mid-drag so the list stays scrollable
     // and filenames stay selectable at rest.
     dnd.isDraggingAny && "select-none touch-none",
     // A one-shot accent fade on the row that was just moved, so the eye lands on
     // where it settled. Kept under prefers-reduced-motion (the slide is not).
-    justMoved && "row-settle",
+    justMoved && !dnd.isDragging && "row-settle",
   ]
     .filter(Boolean)
     .join(" ");

@@ -48,13 +48,13 @@ export function TaskList({
   // Only the item count drives the chrome (header + which rows exist); the rows
   // themselves read everything else they need directly from the store.
   const items = useJobStore((s) => s.draft.items);
-  // The table ref is shared by the reorder animation (which measures rows for the
+  // The list ref is shared by the reorder animation (which measures rows for the
   // FLIP slide) and the column sizing (which measures cell content to auto-fit).
-  const tableRef = useRef<HTMLTableElement>(null);
+  const listRef = useRef<HTMLTableElement>(null);
   // Column widths are owned here so the hook state survives the empty-state
   // toggle below (the hook must run before any early return).
   const { widths, draggingKey, getSeparatorProps, fitAll } = useColumnResize({
-    tableRef,
+    tableRef: listRef,
     measurer,
   });
   // Queue-scoped keyboard shortcuts (select all / delete / clear). Stable across
@@ -63,7 +63,7 @@ export function TaskList({
   // Scrolls a given row into view. Declared before the two hooks below so both
   // can take it, and stable for stable refs so neither effect re-fires.
   const scrollRowIntoView = useScrollRowIntoView({
-    tableRef,
+    listRef,
     scrollContainerRef,
   });
   const {
@@ -72,7 +72,7 @@ export function TaskList({
     animatedMoveSelectedTo,
     justMovedIndex,
     liveMessage,
-  } = useReorderAnimation(tableRef, scrollRowIntoView);
+  } = useReorderAnimation(listRef, scrollRowIntoView);
   // Kept after useReorderAnimation, which React runs first because it runs
   // layout effects in declaration order. The two no longer compete: this hook
   // ignores every change that also swapped draft.items, which is exactly what a
@@ -145,7 +145,7 @@ export function TaskList({
           onKeyDown={onKeyDown}
         >
           <table
-            ref={tableRef}
+            ref={listRef}
             className="text-sm"
             style={{ tableLayout: "fixed", width: totalWidth }}
           >
