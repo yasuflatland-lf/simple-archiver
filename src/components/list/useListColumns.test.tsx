@@ -60,7 +60,7 @@ it("captures the pointer, expands to the left and clamps to the right", () => {
   expect(widths().output).toBe(200);
   expect(handle.dataset.dragging).toBeUndefined();
   drag(200);
-  expect(widths().output).toBe(80);
+  expect(widths().output).toBe(56);
 });
 
 it("fits only unpinned columns until double-click measures and unpins", () => {
@@ -103,7 +103,7 @@ it.each(["pointercancel", "lostpointercapture", "pointermove"])(
   },
 );
 
-it("hides progress at 430px and starts dragging from the fitted width", () => {
+it("hides progress at 345px and starts dragging from the fitted width", () => {
   let resize: (width: number) => void;
   vi.stubGlobal(
     "ResizeObserver",
@@ -125,9 +125,9 @@ it("hides progress at 430px and starts dragging from the fitted width", () => {
     },
   );
   const { result, widths, drag } = setup();
-  act(() => resize(430));
+  act(() => resize(345));
   expect(result.dataset.progress).toBe("false");
-  act(() => resize(550));
+  act(() => resize(510));
   expect(result.dataset.progress).toBe("true");
   expect(widths().output).toBe(136);
   drag(20);

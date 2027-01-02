@@ -24,7 +24,10 @@ export function RunningStatus(props: {
       );
     case "active":
       return (
-        <span className="font-mono text-[12px]">
+        <span
+          className="font-mono text-[12px]"
+          title={formatBytes(bytesDone, bytesTotal).trimStart()}
+        >
           {showBar && (
             <span className="mr-2 inline-block w-[48px] align-middle">
               <Progress
@@ -33,7 +36,7 @@ export function RunningStatus(props: {
               />
             </span>
           )}
-          {formatBytes(bytesDone, bytesTotal)} · {formatEta(etaMs)}
+          {formatEta(etaMs)}
         </span>
       );
   }

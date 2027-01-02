@@ -13,13 +13,13 @@ export function EmptyQueue() {
   return (
     <div
       data-testid="empty-queue"
-      className="flex h-full flex-col items-center justify-center gap-4 rounded-lg border-2 border-dashed border-border p-10 text-center text-muted-foreground"
+      className="flex h-full flex-col items-center justify-center gap-4 p-10 text-center"
     >
-      <ArrowDownToLine aria-hidden="true" className="size-8" />
-      <p className="text-base font-medium text-foreground">
+      <ArrowDownToLine aria-hidden="true" className="size-5 text-ink-faint" />
+      <p className="text-[0.9375rem] font-ui text-ink">
         Drag &amp; drop files or folders
       </p>
-      <p className="text-sm">
+      <p className="text-ink-muted">
         Drop .rar / .zip files or whole folders here to queue them.
       </p>
       <AddMenu>

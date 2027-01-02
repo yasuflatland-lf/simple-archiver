@@ -34,28 +34,27 @@ function fakeScroller(top: number, bottom: number): HTMLElement {
   return scroller as unknown as HTMLElement;
 }
 
-// A real <table> so the hook's `tr[data-row-index]` lookup is genuinely
+// A real grid so the hook's `[data-row-index]` lookup is genuinely
 // exercised; only the rects are stubbed. Rows are laid out on a uniform grid of
 // `rowHeight` px starting at viewport y = 0.
-function tableWithRows(count: number, rowHeight: number): HTMLTableElement {
-  const table = document.createElement("table");
-  const tbody = document.createElement("tbody");
+function listWithRows(count: number, rowHeight: number): HTMLElement {
+  const list = document.createElement("div");
   for (let i = 0; i < count; i++) {
-    const tr = document.createElement("tr");
-    tr.dataset.rowIndex = String(i);
-    tr.getBoundingClientRect = () => rect(i * rowHeight, rowHeight);
-    tbody.append(tr);
+    const row = document.createElement("div");
+    row.setAttribute("role", "row");
+    row.dataset.rowIndex = String(i);
+    row.getBoundingClientRect = () => rect(i * rowHeight, rowHeight);
+    list.append(row);
   }
-  table.append(tbody);
-  return table;
+  return list;
 }
 
 function setup(rowCount = 10, rowHeight = 40) {
   const scroller = fakeScroller(0, 300);
-  const table = tableWithRows(rowCount, rowHeight);
+  const list = listWithRows(rowCount, rowHeight);
   const { result } = renderHook(() =>
     useScrollRowIntoView({
-      tableRef: { current: table },
+      listRef: { current: list },
       scrollContainerRef: { current: scroller },
     }),
   );
@@ -84,18 +83,18 @@ describe("useScrollRowIntoView", () => {
   });
 
   it("is a no-op without a scroll container", () => {
-    const table = tableWithRows(3, 40);
+    const list = listWithRows(3, 40);
     const { result } = renderHook(() =>
-      useScrollRowIntoView({ tableRef: { current: table } }),
+      useScrollRowIntoView({ listRef: { current: list } }),
     );
     expect(() => result.current(2)).not.toThrow();
   });
 
-  it("is a no-op when the table ref is null", () => {
+  it("is a no-op when the list ref is null", () => {
     const scroller = fakeScroller(0, 300);
     const { result } = renderHook(() =>
       useScrollRowIntoView({
-        tableRef: { current: null },
+        listRef: { current: null },
         scrollContainerRef: { current: scroller },
       }),
     );
@@ -105,11 +104,11 @@ describe("useScrollRowIntoView", () => {
 
   it("stays referentially stable across re-renders", () => {
     const scroller = fakeScroller(0, 300);
-    const table = tableWithRows(3, 40);
-    const tableRef = { current: table };
+    const list = listWithRows(3, 40);
+    const listRef = { current: list };
     const scrollContainerRef = { current: scroller };
     const { result, rerender } = renderHook(() =>
-      useScrollRowIntoView({ tableRef, scrollContainerRef }),
+      useScrollRowIntoView({ listRef, scrollContainerRef }),
     );
     const first = result.current;
     rerender();
