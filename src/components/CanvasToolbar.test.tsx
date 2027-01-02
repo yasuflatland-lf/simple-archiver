@@ -47,6 +47,24 @@ beforeEach(() => {
   });
 });
 
+it("makes only the header and title layout box draggable", () => {
+  const { container } = render(<CanvasToolbar draggable />);
+  const header = screen.getByLabelText("Queue actions");
+  const titleBox = within(header).getByText("Queue").parentElement;
+  expect(header.tagName).toBe("HEADER");
+  expect(titleBox?.tagName).toBe("DIV");
+  expect(header.getAttribute("data-tauri-drag-region")).toBe("");
+  expect(titleBox?.getAttribute("data-tauri-drag-region")).toBe("");
+  expect(container.querySelectorAll("[data-tauri-drag-region]")).toHaveLength(
+    2,
+  );
+});
+
+it("omits drag regions by default", () => {
+  const { container } = render(<CanvasToolbar />);
+  expect(container.querySelector("[data-tauri-drag-region]")).toBeNull();
+});
+
 function expectSeparatorBetween(left: string, right: string) {
   const separator = button(left).nextElementSibling;
   expect(separator).toBeInstanceOf(HTMLSpanElement);

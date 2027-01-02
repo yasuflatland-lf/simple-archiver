@@ -5,12 +5,14 @@ import { EmptyQueue } from "@/components/EmptyQueue";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { LastBatchChip } from "@/components/LastBatchChip";
 import { Ledger } from "@/components/Ledger";
+import { usePlatform } from "@/components/platform-context";
 import { TaskList } from "@/components/TaskList";
 import { canvasPhase } from "@/lib/canvas-phase";
 import { useJobStore } from "@/store/jobStore";
 
 /** Keep the toolbar and alert above the scrolling queue or results. */
 export function RightCanvas() {
+  const platform = usePlatform();
   const itemCount = useJobStore((s) => s.draft.items.length);
   const running = useJobStore((s) => s.running);
   const hasSummary = useJobStore((s) => s.summary !== null);
@@ -24,7 +26,7 @@ export function RightCanvas() {
 
   return (
     <main aria-label="Work area" className="flex min-w-0 flex-1 flex-col">
-      <CanvasToolbar />
+      <CanvasToolbar draggable={platform === "mac"} />
       <ErrorBanner />
       <div
         ref={scrollContainerRef}
