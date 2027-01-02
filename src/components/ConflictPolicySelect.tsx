@@ -1,5 +1,6 @@
 import type { ConflictPolicy } from "@/bindings/ConflictPolicy";
 import { useRadioGroup } from "@/hooks/useRadioGroup";
+import { conflictPolicyCopy } from "@/lib/conflict-policy";
 import { cn } from "@/lib/utils";
 import { useJobStore } from "@/store/jobStore";
 
@@ -11,12 +12,12 @@ const OPTIONS: { value: ConflictPolicy; label: string }[] = [
 const VALUES = OPTIONS.map((option) => option.value);
 
 /**
- * The "If exists" segmented control shown only in Folder mode. Selecting a
- * policy pushes it into the store, which threads it to the backend placement at
- * run time. Three `role="radio"` buttons in a `role="radiogroup"` keep it
- * keyboard- and screen-reader-friendly, matching OutputModeToggle.
+ * Both output modes share the conflict policy stored in the draft.
+ * The accessible name identifies whether the policy applies to ZIP files
+ * or folders.
  */
 export function ConflictPolicySelect() {
+  const outputMode = useJobStore((s) => s.draft.outputMode);
   const policy = useJobStore((s) => s.draft.conflictPolicy);
   const radioProps = useRadioGroup(VALUES, policy, (next) => {
     void useJobStore.getState().setConflictPolicy(next);
@@ -25,7 +26,7 @@ export function ConflictPolicySelect() {
   return (
     <div
       role="radiogroup"
-      aria-label="If a folder already exists"
+      aria-label={conflictPolicyCopy(outputMode).groupLabel}
       className="inline-flex h-7 rounded-md border border-line-subtle bg-surface-canvas"
     >
       {OPTIONS.map((opt, index) => {

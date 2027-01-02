@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { ConflictPolicySelect } from "@/components/ConflictPolicySelect";
@@ -7,6 +7,29 @@ import { resetJobStore, useJobStore } from "@/store/jobStore";
 afterEach(() => {
   vi.restoreAllMocks();
   resetJobStore();
+});
+
+it("updates the accessible name and keeps the policy when the mode changes", () => {
+  const draft = useJobStore.getState().draft;
+  useJobStore.setState({
+    draft: { ...draft, outputMode: "folder", conflictPolicy: "skip" },
+  });
+  render(<ConflictPolicySelect />);
+  expect(
+    screen.getByRole("radiogroup", { name: "If a folder already exists" }),
+  ).toBeTruthy();
+
+  act(() => {
+    useJobStore.setState((state) => ({
+      draft: { ...state.draft, outputMode: "zip" },
+    }));
+  });
+  expect(
+    screen.getByRole("radiogroup", { name: "If a ZIP already exists" }),
+  ).toBeTruthy();
+  expect(
+    screen.getByRole("radio", { name: "Skip", checked: true }),
+  ).toBeTruthy();
 });
 
 it("renders Auto-rename selected by default and switches on click", () => {
