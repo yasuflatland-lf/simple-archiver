@@ -55,3 +55,15 @@ const RUN_UNAVAILABLE_REASON: Record<Readiness, string> = {
 export function runUnavailableReason(readiness: Readiness): string {
   return RUN_UNAVAILABLE_REASON[readiness];
 }
+
+const READINESS_HINT: Record<Readiness, string> = {
+  "add-files": "Add files",
+  "choose-destination": "Choose a destination",
+  "set-naming-template": "Set a name template",
+  ready: "",
+};
+
+/** Short visible hint shown beside Run. Empty string when ready. */
+export function readinessHint(readiness: Readiness): string {
+  return READINESS_HINT[readiness];
+}
