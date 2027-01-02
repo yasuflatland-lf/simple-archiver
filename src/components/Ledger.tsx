@@ -1,11 +1,15 @@
 import { Check, Copy } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
 import type { ProgressEvent } from "@/bindings/ProgressEvent";
 import type { TaskResultDto } from "@/bindings/TaskResultDto";
-import { TONE_BADGE_CLASS, TONE_TEXT_CLASS } from "@/components/status-tone";
+import { ListBoundaries } from "@/components/list/ListBoundaries";
+import { ListRow, type RowKind } from "@/components/list/ListRow";
+import { OutcomeStatus } from "@/components/list/RowStatus";
+import { useListColumns } from "@/components/list/useListColumns";
 import { Button } from "@/components/ui/button";
 import { formatBytes } from "@/lib/format";
+import { ROW_PADDING_LEFT } from "@/lib/list-columns";
 import { basename } from "@/lib/path";
 import { copyText } from "@/lib/reveal";
 import { statusVisual, type TaskOutcome } from "@/lib/status";
@@ -41,119 +45,89 @@ function sizeForTask(
   return formatBytes(entry.bytesTotal, entry.bytesTotal);
 }
 
-interface LedgerRowProps {
-  /** Original job-order position (preserved across grouping) for the number cell. */
+interface LedgerEntry {
   index: number;
   result: TaskResultDto;
-  /** Source basename, resolved by the parent from draft.items[index]. */
+  kind: RowKind;
   source: string;
-  /** Best-effort produced size, or null when unknown. */
+  sourceTitle: string;
+  output: string | null;
   size: string | null;
-  /** When non-null, this row shows its transient "Copied" popup. The nonce keys
-   *  the popup so a repeat copy on the same row replays the pop-in animation. */
+}
+
+interface LedgerRowProps {
+  entry: LedgerEntry;
+  template: string;
   copiedNonce: number | null;
-  /** Copy the row's output path and raise the in-row confirmation. */
   onCopy: (taskId: number, outputPath: string) => void;
 }
 
-/**
- * One ledger row: `# | source → output name | size-or-reason | Copy`.
- *
- * The per-row status is conveyed by the enclosing outcome group, so the row
- * carries no status chip. Failed rows render their reason in place of the size.
- * Copy writes the row's intended absolute output path to the clipboard; even a
- * failed row exposes it so the path can still be pasted. A skipped row with no
- * output path shows a dash and offers no Copy action. On success a small "Copied"
- * popup pops in over the button and fades out on its own.
- */
-function LedgerRow({
-  index,
-  result,
-  source,
-  size,
-  copiedNonce,
-  onCopy,
-}: LedgerRowProps) {
+/** A read-only result can still offer Copy when a failed task has a target path. */
+function LedgerRow({ entry, template, copiedNonce, onCopy }: LedgerRowProps) {
+  const { index, result, kind, source, sourceTitle, output, size } = entry;
   return (
-    <tr className="border-b border-border/50 hover:bg-muted/30 transition-colors">
-      <td className="py-2 pl-4 pr-3 font-mono text-muted-foreground">
-        {index + 1}
-      </td>
-
-      {/* source → output name. w-full makes this the single greedy column that
-          absorbs the row's slack, so the size and Copy columns fit their content
-          and pack to the right edge instead of the width being spread across all
-          columns. */}
-      <td className="w-full py-2 pr-3 font-mono text-foreground">
-        <span className="text-muted-foreground">{source}</span>
-        <span aria-hidden="true" className="px-1.5 text-muted-foreground">
-          →
-        </span>
-        <span>{result.outputPath === "" ? "—" : result.outputName}</span>
-      </td>
-
-      {/* size for non-failed rows; the failure reason (emphasised) for failed rows.
-          whitespace-nowrap keeps the size on one line so it fits its content and
-          stays aligned with Copy at the right. */}
-      <td className="py-2 pr-3 font-mono text-xs whitespace-nowrap">
-        {result.status === "failed" || result.status === "skipped" ? (
-          <span className={TONE_TEXT_CLASS[statusVisual(result.status).tone]}>
-            {result.reason}
-          </span>
-        ) : (
-          <span className="text-muted-foreground">{size ?? ""}</span>
-        )}
-      </td>
-
-      {/* Per-row Copy action with a transient "Copied" popup confirmation. */}
-      <td className="py-2 pr-4">
-        <div className="relative flex justify-end">
-          {result.outputPath !== "" && (
+    <ListRow
+      template={template}
+      ordinal={String(index + 1).padStart(2, "0")}
+      kind={kind}
+      source={source}
+      sourceTitle={sourceTitle}
+      output={output}
+      status={
+        <OutcomeStatus
+          outcome={result.status}
+          size={size}
+          reason={result.reason}
+        />
+      }
+      // WebKit may leave the button unfocused after a click. Keep the popup visible.
+      className={
+        copiedNonce !== null ? "[&>:last-child]:opacity-100" : undefined
+      }
+      actions={
+        output !== null && (
+          <div className="relative flex">
             <Button
               variant="ghost"
-              size="sm"
+              size="icon"
+              className="size-[18px]"
               aria-label={`Copy path of ${result.outputName}`}
               onClick={() => onCopy(result.taskId, result.outputPath)}
             >
-              <Copy aria-hidden="true" />
+              <Copy aria-hidden="true" className="size-3.5" />
             </Button>
-          )}
-
-          {/* Decorative pop-in confirmation anchored above the button; the polite
-              announcement for assistive tech is the sr-only <output> in Ledger.
-              Keyed by nonce so a repeat copy replays the fade animation. */}
-          {copiedNonce !== null && (
-            <span
-              key={copiedNonce}
-              aria-hidden="true"
-              className="copied-popup pointer-events-none absolute bottom-full right-0 z-20 mb-1 flex items-center gap-1 whitespace-nowrap rounded-md border border-border bg-popover px-2 py-1 text-xs font-medium text-popover-foreground shadow-md"
-            >
-              <Check
+            {copiedNonce !== null && (
+              <span
+                key={copiedNonce}
                 aria-hidden="true"
-                className="size-3.5 text-status-success-foreground"
-              />
-              Copied
-            </span>
-          )}
-        </div>
-      </td>
-    </tr>
+                className="copied-popup pointer-events-none absolute right-full top-1/2 z-20 mr-1 flex -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-[6px] border border-line-strong bg-surface-popover px-2 py-1 text-[12px] font-ui text-ink"
+              >
+                <Check
+                  aria-hidden="true"
+                  className="size-3.5 text-status-success-foreground"
+                />
+                Copied
+              </span>
+            )}
+          </div>
+        )
+      }
+    />
   );
 }
 
-/**
- * The Inline Ledger is the completion view shown in the right canvas after a job
- * finishes. Results are grouped by outcome (failures first), each group labelled
- * with its count, and every row carries a per-row Copy action.
- *
- * Pure projection of the backend JobSummaryDto: the counts are tallied from
- * `summary.results[].status` (never recomputed independently) and failure
- * reasons come verbatim from each result. Renders nothing until a summary exists.
- */
+/** Group completed tasks by outcome, keeping the original job order within each group. */
 export function Ledger() {
   const summary = useJobStore((s) => s.summary);
   const progress = useJobStore((s) => s.progress);
   const items = useJobStore((s) => s.draft.items);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const columns = useListColumns({ containerRef });
+  const { fitAll } = columns;
+  useEffect(() => {
+    fitAll();
+  }, [fitAll]);
+
   // The task id whose row currently shows "Copied". `nonce` re-arms the dismiss
   // timer and re-announces on a repeat copy even when the same row is copied.
   const [copied, setCopied] = useState<{
@@ -169,14 +143,24 @@ export function Ledger() {
 
   if (summary === null) return null;
 
-  const results = summary.results;
-
-  // Preserve each row's original job-order number before grouping reorders them.
-  const entries = results.map((result, index) => ({ result, index }));
+  const entries = summary.results.map((result, index): LedgerEntry => {
+    const item = items[index];
+    const sourceTitle = item?.path ?? "";
+    return {
+      index,
+      result,
+      kind: !item || item.kind === "folder" ? "folder" : "archive",
+      source: basename(sourceTitle),
+      sourceTitle,
+      output: result.outputPath === "" ? null : result.outputName,
+      size: sizeForTask(result.taskId, progress),
+    };
+  });
   const groups = GROUP_ORDER.map((outcome) => ({
     outcome,
-    items: entries.filter((e) => e.result.status === outcome),
-  })).filter((g) => g.items.length > 0);
+    visual: statusVisual(outcome),
+    rows: entries.filter((entry) => entry.result.status === outcome),
+  })).filter((group) => group.rows.length > 0);
 
   const handleCopy = (taskId: number, outputPath: string) =>
     runOrReportError(async () => {
@@ -184,49 +168,67 @@ export function Ledger() {
       setCopied((prev) => ({ taskId, nonce: (prev?.nonce ?? 0) + 1 }));
     });
 
-  // <output> carries an implicit ARIA role of "status" (and implicit aria-live),
-  // so the ledger is announced to assistive tech and tests resolve it via
-  // getByRole("status"); keep this an <output> when refactoring.
   return (
     <>
-      <output
-        aria-live="polite"
-        aria-label="Run summary"
-        className="flex flex-col rounded-md border border-border bg-card text-sm"
+      <div
+        ref={containerRef}
+        role="grid"
+        aria-label="Results"
+        className="relative"
       >
-        {/* Grouped rows: one tbody per non-empty outcome, failures first. */}
-        <table className="w-full text-left">
-          {groups.map((group) => {
-            const visual = statusVisual(group.outcome);
-            return (
-              <tbody key={group.outcome}>
-                <tr>
-                  <th
-                    colSpan={4}
-                    scope="rowgroup"
-                    className={`px-4 py-1.5 text-left text-xs font-semibold ${TONE_BADGE_CLASS[visual.tone]}`}
-                  >
-                    <span aria-hidden="true">{visual.icon}</span> {visual.label}{" "}
-                    · {group.items.length}
-                  </th>
-                </tr>
-                {group.items.map(({ result, index }) => (
-                  <LedgerRow
-                    key={result.taskId}
-                    index={index}
-                    result={result}
-                    source={basename(items[index]?.path ?? "")}
-                    size={sizeForTask(result.taskId, progress)}
-                    copiedNonce={
-                      copied?.taskId === result.taskId ? copied.nonce : null
-                    }
-                    onCopy={handleCopy}
-                  />
-                ))}
-              </tbody>
-            );
-          })}
-        </table>
+        <ListBoundaries columns={columns} />
+        {/* Native row groups and cells require a table parent outside this ARIA grid. */}
+        {/* oxlint-disable jsx-a11y/prefer-tag-over-role */}
+        {groups.map(({ outcome, visual, rows }) => (
+          <div key={outcome} role="rowgroup" aria-label={visual.label}>
+            {groups.length > 1 && (
+              <div
+                role="row"
+                className="flex h-[28px] items-center text-[12px] text-ink-muted"
+                style={{ paddingLeft: ROW_PADDING_LEFT }}
+              >
+                <div role="gridcell">
+                  {visual.label} {rows.length}
+                </div>
+              </div>
+            )}
+            {rows.map((entry) => (
+              <LedgerRow
+                key={entry.result.taskId}
+                entry={entry}
+                template={columns.template}
+                copiedNonce={
+                  copied?.taskId === entry.result.taskId ? copied.nonce : null
+                }
+                onCopy={handleCopy}
+              />
+            ))}
+          </div>
+        ))}
+        {/* oxlint-enable jsx-a11y/prefer-tag-over-role */}
+      </div>
+
+      {/* Preserve the original announcement even when the grid omits a heading. */}
+      <output aria-live="polite" aria-label="Run summary" className="sr-only">
+        {groups.map(({ outcome, visual, rows }) => (
+          <Fragment key={outcome}>
+            <span aria-hidden="true">{visual.icon}</span>
+            <span>{` ${visual.label} · ${rows.length}`}</span>
+            {rows.map(({ index, source, output, result, size }) => (
+              <Fragment key={result.taskId}>
+                <span>{index + 1}</span>
+                <span>{source}</span>
+                <span aria-hidden="true">→</span>
+                <span>{output ?? "—"}</span>
+                <span>
+                  {outcome === "failed" || outcome === "skipped"
+                    ? result.reason
+                    : size}
+                </span>
+              </Fragment>
+            ))}
+          </Fragment>
+        ))}
       </output>
 
       {/* Visually-hidden, polite announcement of a successful copy. Keyed by nonce
