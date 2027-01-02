@@ -6,7 +6,7 @@ export function Header() {
   const { lang, setLang } = useLanguage();
   const ja = lang === "ja";
   return (
-    <header>
+    <header id="top">
       <nav
         className="fluid-nav"
         aria-label={ja ? "メインナビゲーション" : "Main navigation"}
