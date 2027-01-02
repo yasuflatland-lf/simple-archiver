@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 import type { ProgressEvent } from "@/bindings/ProgressEvent";
 import type { TaskResultDto } from "@/bindings/TaskResultDto";
 import { Button } from "@/components/ui/button";
-import { messageFromReason } from "@/lib/errors";
 import { formatBytes } from "@/lib/format";
 import { basename } from "@/lib/path";
-import { copyText, openPath } from "@/lib/reveal";
+import { copyText } from "@/lib/reveal";
 import { statusVisual, type TaskOutcome } from "@/lib/status";
+import { openDirectory, runOrReportError } from "@/store/job-actions";
 import { useJobStore } from "@/store/jobStore";
 
 // How long the "Copied" popup stays before it fades out and is removed. Mirrors
@@ -24,17 +24,6 @@ const GROUP_ORDER: TaskOutcome[] = [
   "skipped",
   "succeeded",
 ];
-
-// Run an IPC-touching action and surface a failure through the shared store
-// error path rather than swallowing it, mirroring the other event handlers
-// (e.g. AddSourceButtons). Keeps every Ledger handler's catch identical.
-async function runOrReportError(action: () => Promise<void>) {
-  try {
-    await action();
-  } catch (reason) {
-    useJobStore.setState({ error: messageFromReason(reason) });
-  }
-}
 
 /**
  * Look up a finished task's total byte size from the last progress snapshot,
@@ -260,7 +249,7 @@ export function Ledger() {
                 variant="default"
                 size="sm"
                 aria-label="Open folder"
-                onClick={() => runOrReportError(() => openPath(outputDir))}
+                onClick={() => openDirectory(outputDir)}
               >
                 <FolderOpen aria-hidden="true" />
                 Open folder
