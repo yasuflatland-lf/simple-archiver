@@ -28,7 +28,7 @@ export type DraftSnapshot = {
    */
   outputMode: OutputMode;
   /**
-   * The chosen collision policy for Folder-mode extraction.
+   * The collision policy shared by both output modes.
    */
   conflictPolicy: ConflictPolicy;
 };

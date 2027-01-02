@@ -148,7 +148,7 @@ impl JobDraft {
         self.output_mode = mode;
     }
 
-    /// Set the collision policy used for Folder-mode extraction.
+    /// Set the collision policy used by both output modes.
     pub fn set_conflict_policy(&mut self, policy: ConflictPolicy) {
         self.conflict_policy = policy;
     }

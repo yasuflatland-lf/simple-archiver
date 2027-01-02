@@ -169,7 +169,7 @@ pub struct DraftSnapshot {
     pub output_dir: Option<String>,
     /// The chosen output mode (re-zip vs extract-to-folder).
     pub output_mode: OutputMode,
-    /// The chosen collision policy for Folder-mode extraction.
+    /// The collision policy shared by both output modes.
     pub conflict_policy: ConflictPolicy,
 }
 
@@ -212,7 +212,7 @@ pub enum OutputMode {
     Folder,
 }
 
-/// The collision policy chosen in the UI for Folder-mode extraction.
+/// How both output modes handle an existing output with the same name.
 ///
 /// The serde wire values are camelCase (`autoRename` / `skip` / `overwrite`) and
 /// are pinned by [`tests::conflict_policy_serializes_to_camel_case_variants`].
@@ -220,12 +220,12 @@ pub enum OutputMode {
 #[serde(rename_all = "camelCase")]
 #[ts(export, export_to = "../../src/bindings/")]
 pub enum ConflictPolicy {
-    /// Write to `name (2)`, `name (3)`, … on collision (default).
+    /// Choose a free output name by adding ` (2)`, ` (3)`, … (default).
     #[default]
     AutoRename,
-    /// Leave the existing folder; do not extract this item.
+    /// Keep the existing output and skip this item.
     Skip,
-    /// Remove the existing folder, then extract.
+    /// Remove the existing output before writing its replacement.
     Overwrite,
 }
 

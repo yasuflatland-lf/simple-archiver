@@ -205,7 +205,7 @@ export interface JobState {
   setOutputDir: (dir: string) => Promise<void>;
   /** Set the output mode (re-zip vs extract-to-folder); stores the returned draft. */
   setOutputMode: (mode: OutputMode) => Promise<void>;
-  /** Set the Folder-mode collision policy; stores the returned draft. */
+  /** Set the collision policy for both output modes and store the returned draft. */
   setConflictPolicy: (policy: ConflictPolicy) => Promise<void>;
   /** Start the archive job and store its summary when it finishes. */
   runJob: () => Promise<void>;
@@ -413,8 +413,8 @@ export const useJobStore = create<JobState>()((set, get) => ({
 
   setConflictPolicy: async (policy) => {
     try {
-      // The collision policy only affects Folder-mode placement at run time, not
-      // the preview filenames, so no recompute is needed.
+      // Both output modes resolve collisions at run time, so changing the
+      // policy leaves preview filenames unchanged.
       const draft = await archive.setConflictPolicy(policy);
       set({ draft, error: null });
     } catch (reason) {

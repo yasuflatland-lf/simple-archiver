@@ -103,9 +103,9 @@ The `SourceItem` variant addition drives compile errors at the exhaustive matche
 
 Dependencies flow from `components` and `hooks` → `store` → `lib`. Components and hooks can also call `lib` directly.
 
-- Keep decision rules in pure functions in `src/lib/`. For example, `canvasPhase` selects the view, `canvasToolbar` selects the actions, `rowRunState` classifies byte progress and `fitColumnWidths` allocates space. These functions have no React, zustand or DOM dependencies.
+- Keep decision rules in pure functions in `src/lib/`. For example, `canvasPhase` selects the view, `canvasToolbar` selects the actions, `rowRunState` classifies byte progress and `fitColumnWidths` allocates space. `src/lib/conflict-policy.ts` defines when Overwrite requires confirmation and supplies mode-specific selector labels and dialog text. These functions have no React, zustand or DOM dependencies.
 - `src/store/jobStore.ts` holds state and mutations. `job-actions.ts` coordinates native pickers, opening directories and reporting errors.
-- Components and hooks render the models, measure elements and handle input and subscriptions. Keep React, zustand and DOM access out of the decision functions.
+- Components and hooks render the models, measure elements and handle input and subscriptions. `src/hooks/useRadioGroup.ts` handles selection and arrow-key navigation for the `OutputModeToggle` and `ConflictPolicySelect` radiogroups. Keep React, zustand and DOM access out of the decision functions.
 
 The Tauri adapters in `lib` are `archive.ts` for job commands and events, `dialog.ts` for pickers and `reveal.ts` for opening paths and copying text. Two other modules call Tauri directly. `lib/output-dir-default.ts` calls `downloadDir()` and `hooks/useFileDrop.ts` subscribes to webview drag events. Browser access in `lib` includes `localStorage` in `output-dir-default.ts` and `rail-width.ts`, and `navigator.userAgent` in `platform.ts`.
 
@@ -173,7 +173,7 @@ When populated, `previewNames` and `taskIdByIndex` are parallel arrays index-ali
 
 `AppShell` places `LeftRail` beside the `RightCanvas` panel. `PaneSeparator` and `usePaneResize` handle resizing and saving the rail width. The settings rail and the canvas work area scroll independently.
 
-- `LeftRail` contains only output settings and their preview. `ResultPreview` shows the destination and the first proposed name. Re-archive exposes the template and start number. Unarchive exposes the collision policy. The draft retains that policy across mode switches and both output strategies use it.
+- `LeftRail` contains only output settings and their preview. `ResultPreview` shows the destination and the first proposed name. Re-archive exposes the template and start number. Both modes show the collision policy selector. The draft retains that policy across mode switches and both output strategies use it.
 - `CanvasToolbar` owns batch-wide actions and global shortcuts. Empty and queued views offer Add and Run. A populated queue also offers Clear. During a run the bar shows overall progress, ETA and Cancel. Results show counts from `tallyOutcomes(summary.results)`, New batch and, when a destination is set, Open folder.
 - `RightCanvas` keeps the toolbar and `ErrorBanner` above the scrolling content. `EmptyQueue` offers another `AddMenu` trigger. `TaskList` displays queued and running tasks. `Ledger` groups results by outcome, preserving job order within each group. After New batch, `LastBatchChip` can reopen the previous destination or restore the results view.
 - The shared row components live in `src/components/list/`. Both lists use `ListRow` to render CSS grid rows without column headers. `useListColumns` measures output and status content. Dragging a `ListBoundaries` handle pins the preferred width of the column to its right. Double-clicking remeasures and unpins it when a measurement is available. The source column takes the remaining space.

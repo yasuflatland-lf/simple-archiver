@@ -26,7 +26,7 @@
 ## Output mode and conflict policy
 
 - `OutputMode { Zip, Folder }` defaults to `Zip`: `Zip` produces a renamed `.zip` per item, while `Folder` extracts archive inputs into source-named output directories. WHY: the mode selects different planning, destination, and execution rules for the whole batch.
-- `ConflictPolicy { AutoRename, Skip, Overwrite }` defaults to `AutoRename` and applies in both modes: `AutoRename` writes a free `name (2)` sibling and succeeds, `Skip` leaves the existing output unchanged and currently reports a successful no-op, and `Overwrite` removes the existing output before writing. WHY: the policy makes every destination collision an explicit job-level choice.
+- `ConflictPolicy { AutoRename, Skip, Overwrite }` defaults to `AutoRename` and applies in both modes: `AutoRename` writes a free `name (2)` sibling and succeeds, `Skip` leaves the existing output unchanged and reports a skipped task, and `Overwrite` removes the existing output before writing. In both modes, the UI asks for confirmation before starting a job with `Overwrite`. The backend does not enforce this confirmation. WHY: the policy makes every destination collision an explicit job-level choice.
 
 ### Output rulings (target, not yet implemented)
 
