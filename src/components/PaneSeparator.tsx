@@ -22,7 +22,7 @@ export function PaneSeparator({ isDragging, ...separatorProps }: Props) {
       data-testid="pane-separator"
       data-dragging={isDragging ? "true" : undefined}
       className={cn(
-        "relative w-1.5 shrink-0 cursor-col-resize touch-none select-none after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2",
+        "relative w-1.5 shrink-0 cursor-col-resize touch-none select-none after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 after:transition-colors after:duration-150 motion-reduce:after:transition-none",
         isDragging ? "after:bg-signal" : "hover:after:bg-line-strong",
       )}
     />

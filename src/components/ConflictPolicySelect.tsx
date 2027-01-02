@@ -42,7 +42,7 @@ export function ConflictPolicySelect() {
             aria-checked={selected}
             onClick={() => choose(opt.value)}
             className={cn(
-              "grow whitespace-nowrap px-1 text-xs first:rounded-l-md last:rounded-r-md focus-visible:focus-ring",
+              "grow whitespace-nowrap px-1 first:rounded-l-md last:rounded-r-md focus-visible:focus-ring",
               selected
                 ? "bg-surface-selected text-ink font-ui"
                 : "text-ink-muted",

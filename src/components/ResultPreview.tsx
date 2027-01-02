@@ -30,7 +30,7 @@ export function ResultPreview() {
         className="flex flex-col gap-2 rounded-lg border border-line-subtle bg-surface-panel p-4"
       >
         <div className="flex items-center justify-between">
-          <span className="text-xs text-ink-muted">Result preview</span>
+          <span className="text-xs font-ui text-ink-muted">Result preview</span>
           <span className="text-xs text-status-warning-foreground">
             Required
           </span>
@@ -58,7 +58,7 @@ export function ResultPreview() {
       className="flex flex-col gap-2 rounded-lg border border-line-subtle bg-surface-panel p-4"
     >
       <div className="flex items-center justify-between">
-        <span className="text-xs text-ink-muted">Result preview</span>
+        <span className="text-xs font-ui text-ink-muted">Result preview</span>
         <Button
           variant="outline"
           size="sm"

@@ -67,7 +67,7 @@ export function OutputModeToggle() {
             onClick={() => choose(opt.value)}
             className={cn(
               "relative z-10 flex flex-1 items-center justify-center gap-1.5 rounded-sm px-1 transition-colors duration-150 focus-visible:focus-ring motion-reduce:transition-none",
-              selected ? "text-ink font-ui" : "text-ink-muted",
+              selected ? "text-ink font-ui" : "text-ink-muted hover:text-ink",
             )}
           >
             <Icon aria-hidden="true" className="size-4" />
