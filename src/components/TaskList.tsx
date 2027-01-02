@@ -7,12 +7,18 @@ import {
 } from "react";
 
 import { ListBoundaries } from "@/components/list/ListBoundaries";
-import { useListColumns } from "@/components/list/useListColumns";
+import {
+  type ListColumns,
+  useListColumns,
+} from "@/components/list/useListColumns";
 import {
   ReorderAnimationProvider,
   useReorderAnimation,
 } from "@/components/reorder-animation";
-import { ReorderDndProvider } from "@/components/reorder-dnd";
+import {
+  ReorderDndProvider,
+  useIsReorderDragging,
+} from "@/components/reorder-dnd";
 import { TaskRow } from "@/components/TaskRow";
 import { useQueueReorderKeys } from "@/hooks/useQueueReorderKeys";
 import { useQueueSelectionKeys } from "@/hooks/useQueueSelectionKeys";
@@ -23,6 +29,15 @@ import { useJobStore } from "@/store/jobStore";
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
+
+function QueueBoundaries({ columns }: { columns: ListColumns }) {
+  const dragging = useIsReorderDragging();
+  return (
+    <div style={dragging ? { pointerEvents: "none" } : undefined}>
+      <ListBoundaries columns={columns} />
+    </div>
+  );
+}
 
 interface TaskListProps {
   /** The vertical scroller wrapping the queue; enables drag edge auto-scroll. */
@@ -121,7 +136,7 @@ export function TaskList({ scrollContainerRef }: TaskListProps = {}) {
           data-testid="queue-region"
           onKeyDown={onKeyDown}
         >
-          <ListBoundaries columns={columns} />
+          <QueueBoundaries columns={columns} />
           {items.map((_item, i) => (
             // rows are a positional, backend-ordered list with no per-row local state;
             // item paths may legitimately duplicate, so index keys are correct here.

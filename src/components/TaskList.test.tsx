@@ -590,6 +590,37 @@ describe("TaskList pointer reorder", () => {
     expect(rows[2].getAttribute("data-drop-edge")).toBe("bottom");
   });
 
+  it("makes both separators ignore pointer events only during a row drag", () => {
+    setItems(2);
+    render(<TaskList />);
+    const [row] = bodyRows();
+    const [output, status] = screen.getAllByRole("separator");
+    const wrapper = output.parentElement;
+    expect(status.parentElement).toBe(wrapper);
+
+    fireEvent.pointerDown(row);
+    expect(wrapper?.style.pointerEvents).toBe("");
+    fireEvent.pointerMove(row, { clientY: 6 });
+    expect(wrapper?.style.pointerEvents).toBe("none");
+    fireEvent.pointerUp(row);
+    expect(wrapper?.style.pointerEvents).toBe("");
+  });
+
+  it("discards a pending row press released on a separator", () => {
+    const reorder = vi.fn().mockResolvedValue(undefined);
+    setItems(2, { reorder });
+    render(<TaskList />);
+    const rows = bodyRows();
+    stubRect(rows[1], 20);
+
+    fireEvent.pointerDown(rows[0]);
+    fireEvent.pointerUp(screen.getAllByRole("separator")[0]);
+    fireEvent.pointerMove(rows[1], { clientY: bottomHalf(20), buttons: 0 });
+    expect(rows.some((row) => row.hasAttribute("data-dragging"))).toBe(false);
+    fireEvent.pointerUp(rows[1]);
+    expect(reorder).not.toHaveBeenCalled();
+  });
+
   it("clears the drag state when the pointer is released off the rows", () => {
     setItems(3);
     render(<TaskList />);

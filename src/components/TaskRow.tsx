@@ -10,6 +10,10 @@ import { Button } from "@/components/ui/button";
 import { basename } from "@/lib/path";
 import { useJobStore } from "@/store/jobStore";
 
+// Keep disabled buttons as pointer targets so presses cannot select or drag the row.
+const ACTION_BUTTON_CLASS =
+  "size-[18px] disabled:pointer-events-auto disabled:hover:bg-transparent disabled:hover:text-ink-muted";
+
 interface TaskRowProps {
   index: number;
   template: string;
@@ -142,7 +146,7 @@ function TaskRowImpl({ index, template, showBar }: TaskRowProps) {
               type="button"
               variant="ghost"
               size="icon"
-              className="size-[18px]"
+              className={ACTION_BUTTON_CLASS}
               aria-label="Move up"
               disabled={row.isFirst}
               onClick={() => onMove("up")}
@@ -153,7 +157,7 @@ function TaskRowImpl({ index, template, showBar }: TaskRowProps) {
               type="button"
               variant="ghost"
               size="icon"
-              className="size-[18px]"
+              className={ACTION_BUTTON_CLASS}
               aria-label="Move down"
               disabled={row.isLast}
               onClick={() => onMove("down")}
@@ -164,7 +168,7 @@ function TaskRowImpl({ index, template, showBar }: TaskRowProps) {
               type="button"
               variant="ghost"
               size="icon"
-              className="size-[18px]"
+              className={ACTION_BUTTON_CLASS}
               aria-label={`Remove ${source} from queue`}
               onClick={() => row.removeItem(index)}
             >
