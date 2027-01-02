@@ -1,13 +1,9 @@
 import { Check, CircleDot, Play } from "lucide-react";
-import * as React from "react";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import {
-  type Readiness,
-  readinessFor,
-  runUnavailableReason,
-} from "@/lib/readiness";
+import { useRunAction } from "@/hooks/useRunAction";
+import type { Readiness } from "@/lib/readiness";
 import { cn } from "@/lib/utils";
 import { useJobStore } from "@/store/jobStore";
 
@@ -60,60 +56,18 @@ function ReadinessChip({ readiness }: { readiness: Readiness }) {
  * why it is unavailable even before the user has filled in all required fields.
  */
 export function RunControls() {
-  const itemCount = useJobStore((s) => s.draft.items.length);
-  const outputDir = useJobStore((s) => s.draft.outputDir);
-  const namingTemplate = useJobStore((s) => s.draft.namingTemplate);
-  const outputMode = useJobStore((s) => s.draft.outputMode);
-  const conflictPolicy = useJobStore((s) => s.draft.conflictPolicy);
   const running = useJobStore((s) => s.running);
-
-  const [confirmOpen, setConfirmOpen] = React.useState(false);
-
-  // Compute readiness once; derive the reason string from it so both the
-  // Run button's accessible-disabled semantics and the ReadinessChip share
-  // the same Readiness value without calling readinessFor twice.
-  const readiness = readinessFor(
-    itemCount,
-    outputDir,
-    outputMode,
-    namingTemplate,
-  );
-  const runReason = runUnavailableReason(readiness);
-  const runDisabled = runReason !== "";
-
-  // Overwrite in Folder mode is destructive (it removes existing folders before
-  // extracting), so it must be confirmed before the job starts.
-  const needsOverwriteConfirm =
-    outputMode === "folder" && conflictPolicy === "overwrite";
-
-  function startRun() {
-    useJobStore.getState().runJob();
-  }
-
-  function handleRun() {
-    // Run uses aria-disabled instead of the native disabled attribute so it stays
-    // focusable and AT can announce the reason. Guard clicks explicitly because
-    // aria-disabled does not suppress them.
-    if (runDisabled) return;
-    if (needsOverwriteConfirm) {
-      setConfirmOpen(true);
-      return;
-    }
-    startRun();
-  }
-
-  function handleConfirmOverwrite() {
-    setConfirmOpen(false);
-    startRun();
-  }
-
-  function handleCancelOverwrite() {
-    setConfirmOpen(false);
-  }
-
-  function handleCancel() {
-    useJobStore.getState().cancelJob();
-  }
+  const {
+    readiness,
+    disabledReason: runReason,
+    canRun,
+    requestRun: handleRun,
+    confirmOpen,
+    confirmOverwrite: handleConfirmOverwrite,
+    dismissOverwrite: handleCancelOverwrite,
+    cancel: handleCancel,
+  } = useRunAction();
+  const runDisabled = !canRun;
 
   if (running) {
     // Cancel sits at the right edge, where Run was, so the primary button keeps
