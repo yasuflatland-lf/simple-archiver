@@ -68,12 +68,13 @@ describe("railWidthMaxFor", () => {
 
 describe("loadPersistedRailWidth", () => {
   it("returns the default when nothing is stored", () => {
+    expect(DEFAULT_RAIL_WIDTH).toBe(260);
     expect(loadPersistedRailWidth()).toBe(DEFAULT_RAIL_WIDTH);
   });
 
-  it("returns the stored width when valid", () => {
-    localStorage.setItem(RAIL_WIDTH_STORAGE_KEY, "420");
-    expect(loadPersistedRailWidth()).toBe(420);
+  it("uses a stored width of 300 for the initial rail", () => {
+    localStorage.setItem(RAIL_WIDTH_STORAGE_KEY, "300");
+    expect(loadPersistedRailWidth()).toBe(300);
   });
 
   it("preserves a wide stored width (the canvas-min clamp happens on layout)", () => {

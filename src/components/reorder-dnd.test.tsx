@@ -38,19 +38,20 @@ const mockArchive = vi.mocked(archive);
 // ---------------------------------------------------------------------------
 
 function Row({ index }: { index: number }) {
-  const { enabled, handleProps, rowProps } = useReorderRow(index);
+  const { rowProps } = useReorderRow(index);
   return (
-    <tr data-row-index={index} data-testid={`row-${index}`} {...rowProps}>
-      <td>
-        <span
-          {...handleProps}
-          data-reorder-handle
-          data-testid={`handle-${index}`}
-          data-disabled={!enabled || undefined}
-        />
-        <span>Row {index}</span>
-      </td>
-    </tr>
+    <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+      role="row"
+      data-row-index={index}
+      data-testid={`row-${index}`}
+      {...rowProps}
+    >
+      Row {index}
+      {/* Match the explicit role used by ListBoundaries. */}
+      {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role */}
+      <span role="separator" />
+    </div>
   );
 }
 
@@ -63,15 +64,13 @@ function Harness({
 }) {
   return (
     <ReorderDndProvider scrollContainerRef={scrollContainerRef}>
-      <table>
-        <tbody>
-          {Array.from({ length: count }, (_, i) => (
-            // Rows are positional with no per-row state; index keys are correct.
-            // oxlint-disable-next-line react/no-array-index-key
-            <Row index={i} key={i} />
-          ))}
-        </tbody>
-      </table>
+      <div role="grid">
+        {Array.from({ length: count }, (_, i) => (
+          // Rows are positional with no per-row state; index keys are correct.
+          // oxlint-disable-next-line react/no-array-index-key
+          <Row index={i} key={i} />
+        ))}
+      </div>
     </ReorderDndProvider>
   );
 }
@@ -190,9 +189,9 @@ function flushFrame() {
   if (callback) act(() => callback());
 }
 
-// Arm a drag from row 0's grip, then move the pointer to `clientY` over a row.
+// Arm a drag from row 0, then move the pointer to `clientY` over a row.
 function dragToY(clientY: number, overRow = 2) {
-  fireEvent.pointerDown(screen.getByTestId("handle-0"));
+  fireEvent.pointerDown(screen.getByTestId("row-0"));
   fireEvent.pointerMove(screen.getByTestId(`row-${overRow}`), {
     clientX: 0,
     clientY,
@@ -200,6 +199,15 @@ function dragToY(clientY: number, overRow = 2) {
 }
 
 describe("ReorderDndProvider edge auto-scroll", () => {
+  it("ignores presses on column separators", () => {
+    seed(3);
+    render(<Harness count={3} />);
+    fireEvent.pointerDown(screen.getAllByRole("separator")[0]);
+    fireEvent.pointerMove(screen.getByTestId("row-2"), { clientY: 98 });
+    fireEvent.pointerUp(screen.getByTestId("row-2"));
+    expect(mockArchive.reorder).not.toHaveBeenCalled();
+  });
+
   it("scrolls the container while a row is dragged near the bottom edge", () => {
     seed(3);
     const { el, ref } = makeScroller(0, 100);

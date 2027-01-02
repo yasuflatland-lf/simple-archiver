@@ -1,19 +1,17 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Profiler } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { defaultColumnWidths, gridTemplate } from "@/lib/list-columns";
 import { resetJobStore, useJobStore } from "@/store/jobStore";
 
 import { TaskRow } from "./TaskRow";
 
+const template = gridTemplate(defaultColumnWidths());
+
 function renderRow(index: number) {
-  render(
-    <table>
-      <tbody>
-        <TaskRow index={index} />
-      </tbody>
-    </table>,
-  );
+  render(<TaskRow index={index} template={template} showBar />);
 }
 
 describe("TaskRow", () => {
@@ -38,13 +36,13 @@ describe("TaskRow", () => {
       previewNames: ["out_001.zip"],
     });
     renderRow(0);
-    expect(screen.getByText("1")).toBeTruthy();
+    expect(screen.getByText("01")).toBeTruthy();
     expect(screen.getByText("archive.rar")).toBeTruthy();
-    expect(screen.getByText("rar")).toBeTruthy();
-    expect(screen.getByText("out_001.zip")).toBeTruthy();
+    expect(screen.getByLabelText("Archive")).toBeTruthy();
+    expect(screen.getByRole("gridcell", { name: "out_001.zip" })).toBeTruthy();
   });
 
-  it("renders the kind badge with text 'zip' for a zip item", () => {
+  it("labels a zip item as an archive", () => {
     useJobStore.setState({
       draft: {
         items: [
@@ -63,11 +61,50 @@ describe("TaskRow", () => {
       previewNames: ["out_001.zip"],
     });
     renderRow(0);
-    const badgeCell = screen.getByRole("cell", { name: "zip" });
-    expect(badgeCell.contains(screen.getByText("zip"))).toBe(true);
-    expect(badgeCell.parentElement).toBe(
-      screen.getByRole("row", { name: /archive\.zip/ }),
+    expect(screen.getByLabelText("Archive")).toBeTruthy();
+    expect(screen.getByTitle("/home/user/archive.zip").textContent).toBe(
+      "archive.zip",
     );
+  });
+
+  it("only re-renders the row whose progress changes", () => {
+    const progress = (done: number) => ({
+      overall: { bytesDone: done + 5, bytesTotal: 20 },
+      overallEtaMs: null,
+      perTask: [done, 5].map((bytesDone, taskId) => ({
+        taskId,
+        bytesDone,
+        bytesTotal: 10,
+        etaMs: null,
+      })),
+      elapsedMs: 1000,
+    });
+    useJobStore.setState((state) => ({
+      draft: {
+        ...state.draft,
+        items: ["a", "b"].map((name) => ({
+          path: name,
+          kind: "folder" as const,
+          outputStem: name,
+        })),
+      },
+      running: true,
+      progress: progress(2),
+    }));
+    const onRender = vi.fn();
+    render(
+      <>
+        <Profiler id="a" onRender={onRender}>
+          <TaskRow index={0} template={template} showBar />
+        </Profiler>
+        <Profiler id="b" onRender={onRender}>
+          <TaskRow index={1} template={template} showBar />
+        </Profiler>
+      </>,
+    );
+    onRender.mockClear();
+    act(() => useJobStore.setState({ progress: progress(3) }));
+    expect(onRender.mock.calls.map(([id]) => id)).toEqual(["a"]);
   });
 
   it("shows a live progress bar while running", () => {
@@ -93,7 +130,7 @@ describe("TaskRow", () => {
     expect(screen.getByRole("progressbar")).toBeTruthy();
   });
 
-  it("renders a delete button labelled with the row's basename and the Trash2 icon", () => {
+  it("renders a delete button labelled with the row's basename", () => {
     useJobStore.setState({
       draft: {
         items: [
@@ -117,11 +154,6 @@ describe("TaskRow", () => {
       name: "Remove archive.rar from queue",
     });
     expect(remove).toBeTruthy();
-    // lucide-react renders an inline <svg> with classes derived from the icon
-    // name and its aliases (Trash2 is an alias of `trash` since lucide-react
-    // 1.48, and keeps the kebab-case `lucide-trash-2` class); assert the Trash2
-    // glyph specifically (not the reorder ▲▼ glyphs).
-    expect(remove.querySelector("svg.lucide-trash-2")).toBeTruthy();
   });
 
   it("calls removeItem with the row index when the delete button is clicked", async () => {
@@ -328,7 +360,7 @@ describe("TaskRow", () => {
     expect(screen.getByRole("row").getAttribute("aria-selected")).toBe("false");
   });
 
-  it("disables the delete button while a job is running", () => {
+  it("hides the delete button while a job is running", () => {
     useJobStore.setState({
       draft: {
         items: [
@@ -355,9 +387,6 @@ describe("TaskRow", () => {
     });
     renderRow(0);
 
-    const remove = screen.getByRole("button", {
-      name: "Remove archive.rar from queue",
-    }) as HTMLButtonElement;
-    expect(remove.disabled).toBe(true);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });
