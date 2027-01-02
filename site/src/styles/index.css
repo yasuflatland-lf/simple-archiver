@@ -1,32 +1,7 @@
-/* Tailwind v4 base/utilities. The bespoke landing-page rules below are
-   ported verbatim from the original art-directed page to preserve pixel
-   parity; they intentionally override Tailwind preflight where they overlap. */
 @import "tailwindcss";
 
-/* Self-hosted D-DIN (Datto, SIL OFL v1.1 — see src/assets/fonts/OFL.txt). This
-   is the same neo-grotesque DIN face SpaceX uses across its site. Bundling it
-   as woff2 keeps the whole page pixel-identical across macOS and Windows,
-   instead of relying on a locally installed font as the earlier condensed
-   stack did (which Windows squished and macOS rendered as Helvetica Neue).
-   Two weights ship: regular (400) for body copy, bold (700) for the display
-   headings and the heavy UI labels. D-DIN has no black, so weight requests
-   above 700 fall back to the bold face (faux-bolding is disabled on body). */
-@font-face {
-  font-family: "D-DIN";
-  src: url("../assets/fonts/D-DIN.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "D-DIN";
-  src: url("../assets/fonts/D-DIN-Bold.woff2") format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
 :root {
+  --font-display: "Inter Variable", system-ui, sans-serif;
   --bg: #000;
   --ink: #f7f7f7;
   --ink-soft: rgba(247, 247, 247, 0.78);
@@ -35,45 +10,6 @@
   --line-soft: rgba(247, 247, 247, 0.13);
   --page-x: clamp(24px, 4.45vw, 86px);
   --header-h: 78px;
-  /* The site-wide type stack: self-hosted D-DIN first (a DIN-style
-     neo-grotesque, à la SpaceX), with the cross-platform sans fallback used
-     only while the woff2 loads or if it fails. */
-  --font-display:
-    "D-DIN", "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", Meiryo,
-    sans-serif;
-}
-* {
-  box-sizing: border-box;
-}
-html {
-  background: #000;
-  scroll-behavior: smooth;
-}
-body {
-  margin: 0;
-  background: #000;
-  color: var(--ink);
-  /* D-DIN is the base face for the entire page; everything inherits it unless a
-     heading opts into the bold weight. font-synthesis: none stops the browser
-     from faux-bolding the 700 face when a label still asks for weight 900 (the
-     heavy labels render with the real D-DIN bold instead of a smeared fake). */
-  font-family: var(--font-display);
-  font-synthesis: none;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: geometricPrecision;
-}
-a {
-  color: inherit;
-  text-decoration: none;
-}
-img,
-video {
-  display: block;
-  max-width: 100%;
-}
-button,
-a {
-  -webkit-tap-highlight-color: transparent;
 }
 .header {
   position: fixed;
@@ -317,41 +253,6 @@ p {
   flex-wrap: wrap;
   margin-top: 36px;
 }
-.ticker {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  width: 100%;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  background: var(--line-soft);
-}
-.ticker-item {
-  background: #000;
-  min-height: 184px;
-  padding: 44px var(--page-x) 36px;
-  border-right: 1px solid var(--line-soft);
-}
-.ticker-item:last-child {
-  border-right: none;
-}
-.ticker-item strong {
-  display: block;
-  color: #fff;
-  font-size: clamp(50px, 6.2vw, 88px);
-  line-height: 0.78;
-  font-weight: 900;
-  letter-spacing: -0.055em;
-}
-.ticker-item span {
-  display: block;
-  margin-top: 16px;
-  color: var(--ink-muted);
-  font-size: 12px;
-  line-height: 1.32;
-  font-weight: 900;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
 .editorial {
   display: grid;
   grid-template-columns: 42vw 1fr;
@@ -443,52 +344,6 @@ p {
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
-.video-section {
-  min-height: 100svh;
-  display: flex;
-  align-items: flex-end;
-}
-.video-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.73;
-}
-.video-section:before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(
-      90deg,
-      #000 0%,
-      rgba(0, 0, 0, 0.72) 28%,
-      rgba(0, 0, 0, 0.22) 64%,
-      rgba(0, 0, 0, 0.04) 100%
-    ),
-    linear-gradient(
-      0deg,
-      #000 0%,
-      rgba(0, 0, 0, 0.34) 21%,
-      rgba(0, 0, 0, 0) 54%,
-      #000 100%
-    );
-}
-.video-copy {
-  position: relative;
-  z-index: 2;
-  width: min(650px, 52vw);
-  padding: 0 0 clamp(74px, 10vh, 126px);
-  margin-left: var(--page-x);
-}
-.video-copy p {
-  max-width: 520px;
-  margin-top: 24px;
-}
 .wide-visual {
   min-height: 100svh;
   display: grid;
@@ -532,66 +387,6 @@ p {
     rgba(0, 0, 0, 0) 46%
   );
   pointer-events: none;
-}
-.launch-table {
-  padding: 128px var(--page-x) 136px;
-}
-.table-head {
-  display: grid;
-  grid-template-columns: minmax(420px, 1fr) auto;
-  align-items: end;
-  gap: 52px;
-  padding-bottom: 36px;
-  border-bottom: 1px solid var(--line);
-}
-.table-head p {
-  max-width: 600px;
-  margin-top: 20px;
-}
-table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-tr {
-  border-bottom: 1px solid var(--line-soft);
-}
-td {
-  padding: 28px 0 27px;
-  vertical-align: middle;
-}
-.num {
-  width: 86px;
-  color: var(--ink-muted);
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 0.15em;
-}
-.name {
-  width: 32%;
-  color: #fff;
-  font-size: 26px;
-  line-height: 0.95;
-  font-weight: 900;
-  letter-spacing: -0.018em;
-  text-transform: uppercase;
-}
-.description {
-  color: var(--ink-soft);
-  font-size: 15px;
-  line-height: 1.55;
-  padding-right: 58px;
-}
-.status {
-  width: 130px;
-  text-align: right;
-  color: #fff;
-  font-size: 12px;
-  line-height: 1;
-  font-weight: 900;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  white-space: nowrap;
 }
 .install {
   min-height: 90svh;

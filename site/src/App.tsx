@@ -4,19 +4,18 @@ import { Hero } from "@/components/Hero";
 import { Install } from "@/components/Install";
 import { Overview } from "@/components/Overview";
 import { UsageMovie } from "@/components/UsageMovie";
-
-// Landing page composition for the GitHub Pages site.
+import { LanguageProvider } from "@/language";
 export function App() {
   return (
-    <>
+    <LanguageProvider>
       <Header />
-      <main id="top">
+      <main>
         <Hero />
         <Overview />
         <UsageMovie />
         <Install />
       </main>
       <Footer />
-    </>
+    </LanguageProvider>
   );
 }
