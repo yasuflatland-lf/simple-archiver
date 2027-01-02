@@ -7,15 +7,15 @@ export interface ColumnSpec {
 }
 
 export const LIST_COLUMNS: Record<ResizableColumn, ColumnSpec> = {
-  output: { defaultWidth: 160, minWidth: 80, maxWidth: 800 },
-  status: { defaultWidth: 132, minWidth: 72, maxWidth: 800 },
+  output: { defaultWidth: 160, minWidth: 56, maxWidth: 800 },
+  status: { defaultWidth: 132, minWidth: 48, maxWidth: 800 },
 };
 
 /** Fixed track widths in px, and the horizontal chrome of a row. */
 export const INDEX_WIDTH = 16;
 export const ICON_WIDTH = 14;
 export const ACTIONS_WIDTH = 56;
-export const SOURCE_MIN_WIDTH = 120;
+export const SOURCE_MIN_WIDTH = 80;
 export const COLUMN_GAP = 10;
 export const ROW_PADDING_LEFT = 16;
 export const ROW_PADDING_RIGHT = 10;

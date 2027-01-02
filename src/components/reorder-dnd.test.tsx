@@ -38,7 +38,7 @@ const mockArchive = vi.mocked(archive);
 // ---------------------------------------------------------------------------
 
 function Row({ index }: { index: number }) {
-  const { enabled, handleProps, rowProps } = useReorderRow(index);
+  const { rowProps } = useReorderRow(index);
   return (
     <div
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
@@ -47,12 +47,6 @@ function Row({ index }: { index: number }) {
       data-testid={`row-${index}`}
       {...rowProps}
     >
-      <span
-        {...handleProps}
-        data-reorder-handle
-        data-testid={`handle-${index}`}
-        data-disabled={!enabled || undefined}
-      />
       Row {index}
       {/* Match the explicit role used by ListBoundaries. */}
       {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role */}
@@ -195,9 +189,9 @@ function flushFrame() {
   if (callback) act(() => callback());
 }
 
-// Arm a drag from row 0's grip, then move the pointer to `clientY` over a row.
+// Arm a drag from row 0, then move the pointer to `clientY` over a row.
 function dragToY(clientY: number, overRow = 2) {
-  fireEvent.pointerDown(screen.getByTestId("handle-0"));
+  fireEvent.pointerDown(screen.getByTestId("row-0"));
   fireEvent.pointerMove(screen.getByTestId(`row-${overRow}`), {
     clientX: 0,
     clientY,

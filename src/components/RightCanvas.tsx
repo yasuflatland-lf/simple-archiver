@@ -17,6 +17,7 @@ export function RightCanvas() {
   const cleared = useJobStore((s) => s.cleared);
 
   const phase = canvasPhase({ itemCount, running, hasSummary, cleared });
+  const showQueue = phase === "queued" || phase === "running";
 
   // The scroller is handed to the queue so a row drag near the top/bottom edge
   // auto-scrolls this container (see ReorderDndProvider's edge auto-scroll).
@@ -28,13 +29,11 @@ export function RightCanvas() {
       <ErrorBanner />
       <div
         ref={scrollContainerRef}
-        className="min-h-0 flex-1 overflow-y-auto px-6 py-4"
+        className={`min-h-0 flex-1 overflow-y-auto py-4${showQueue ? "" : " px-6"}`}
       >
         <LastBatchChip />
         {phase === "empty" && <EmptyQueue />}
-        {(phase === "queued" || phase === "running") && (
-          <TaskList scrollContainerRef={scrollContainerRef} />
-        )}
+        {showQueue && <TaskList scrollContainerRef={scrollContainerRef} />}
         {phase === "results" && <Ledger />}
       </div>
     </main>

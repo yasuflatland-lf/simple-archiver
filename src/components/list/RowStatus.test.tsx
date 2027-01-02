@@ -10,15 +10,17 @@ describe("RunningStatus", () => {
     expect(container.textContent).toBe("");
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
-  it("shows bytes and ETA even when the bar is hidden", () => {
+  it("shows only the ETA as text and keeps bytes in the tooltip with or without the bar", () => {
     const { container, rerender } = render(<RunningStatus {...active} />);
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
       "25",
     );
-    expect(container.textContent?.trim()).toBe("25 / 100 B · 3s");
+    expect(container.textContent).toBe("3s");
+    expect(screen.getByText("3s").title).toBe("25 / 100 B");
     rerender(<RunningStatus {...active} showBar={false} />);
     expect(screen.queryByRole("progressbar")).toBeNull();
-    expect(container.textContent?.trim()).toBe("25 / 100 B · 3s");
+    expect(container.textContent).toBe("3s");
+    expect(screen.getByText("3s").title).toBe("25 / 100 B");
   });
   it("shows only total bytes at completion without implying success", () => {
     const { container } = render(<RunningStatus {...active} bytesDone={101} />);
