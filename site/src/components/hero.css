@@ -1,0 +1,217 @@
+.hero {
+  display: grid;
+  grid-template-columns: var(--columns);
+  gap: var(--column-gap);
+  align-items: center;
+  padding: clamp(89px, 10vw, 144px) 0 clamp(89px, 8vw, 123px);
+}
+.hero h1 {
+  font-size: clamp(32px, 3.12vw, 44px);
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+  margin-left: -0.035em;
+}
+.hero p {
+  font-size: 16px;
+  line-height: 1.6;
+  color: #a5a8b1;
+  margin-top: 21px;
+  max-width: 410px;
+  text-wrap: pretty;
+}
+.hero:lang(ja) h1 {
+  font-size: clamp(30px, 3vw, 42px);
+  letter-spacing: 0.01em;
+  line-height: 1.28;
+  font-weight: 600;
+  font-feature-settings: "palt";
+}
+.hero:lang(ja) p {
+  max-width: 26em;
+  font-size: 15px;
+  line-height: 1.8;
+}
+.art {
+  display: grid;
+  position: relative;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  isolation: isolate;
+  --row-gap: 89px;
+  --tile: 44px;
+}
+.art:before,
+.art:after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+}
+.art:before {
+  inset: -38% -5%;
+  background: radial-gradient(#a8b1ff42 0.8px, transparent 0.9px) 50% 50% / 21px
+    21px;
+  mask-image: radial-gradient(ellipse, #000 0%, #0009 40%, transparent 72%);
+}
+.art:after {
+  inset: -35% -3%;
+  background: radial-gradient(ellipse at center, #6569ce22, transparent 68%);
+}
+.stack {
+  display: grid;
+  gap: calc(var(--row-gap) - var(--tile));
+  z-index: 2;
+}
+.file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #d1d3db;
+  background: linear-gradient(165deg, #1b1c21, #111215);
+  border: 1px solid #ffffff24;
+  border-radius: 9px;
+  height: var(--tile);
+  padding: 0 15px;
+  box-shadow:
+    0 5px 24px #0004,
+    inset 0 1px #ffffff05;
+  font:
+    13px ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
+  letter-spacing: -0.02em;
+}
+.file svg {
+  color: #979aa5;
+}
+.stack:last-child .file {
+  color: #e5e7fc;
+  border-color: #a8b1ff46;
+  background: linear-gradient(165deg, #1a1b29, #11121a);
+}
+.stack:last-child svg {
+  color: #abb3ff;
+}
+.center {
+  position: relative;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 0 30px #7774ef42);
+}
+.routing {
+  width: 100%;
+  height: calc(2 * var(--row-gap));
+  overflow: visible;
+}
+.routing path {
+  vector-effect: non-scaling-stroke;
+}
+.center .mark {
+  position: absolute;
+  width: min(34%, 89px);
+}
+.product {
+  position: relative;
+  padding-bottom: 89px;
+  isolation: isolate;
+}
+.product:before {
+  content: "";
+  position: absolute;
+  inset: -120px -3% 0;
+  z-index: -1;
+  background: radial-gradient(ellipse at center, #53598b1e, transparent 68%);
+}
+.product .actual {
+  box-shadow: 0 0 0 5px #ffffff05;
+}
+@media (max-width: 1120px) {
+  .file {
+    font-size: 12px;
+    padding: 0 10px;
+    gap: 8px;
+  }
+  .hero {
+    gap: 34px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+  }
+  .art {
+    --row-gap: 76px;
+    --tile: 40px;
+  }
+  .hero p {
+    font-size: 15px;
+  }
+}
+@media (max-width: 940px) {
+  .hero {
+    display: block;
+    padding: 89px 0;
+  }
+  .art {
+    max-width: 680px;
+    margin: 89px auto 0;
+  }
+  .hero p {
+    max-width: 460px;
+  }
+  .hero h1,
+  .hero:lang(ja) h1 {
+    font-size: 36px;
+  }
+  .art:before {
+    inset: -30% -3%;
+  }
+}
+@media (max-width: 640px) {
+  .hero {
+    padding: clamp(55px, 17vw, 89px) 0 55px;
+    text-align: center;
+  }
+  .hero h1,
+  .hero:lang(ja) h1 {
+    font-size: clamp(24px, 6.4vw, 30px);
+    letter-spacing: -0.012em;
+    line-height: 1.33;
+    margin-inline: auto;
+    text-wrap: balance;
+  }
+  .hero p,
+  .hero:lang(ja) p {
+    font-size: 14px;
+    margin: 13px auto 0;
+    max-width: 390px;
+    text-wrap: balance;
+  }
+  .art {
+    margin: 55px 0 0;
+    --row-gap: 63px;
+    --tile: 34px;
+    grid-template-columns: 106px minmax(0, 1fr) 106px;
+  }
+  .file {
+    font-size: 10px;
+    gap: 5px;
+    padding: 0 7px;
+    border-radius: 6px;
+  }
+  .file svg {
+    width: 13px;
+  }
+  .center .mark {
+    width: 36%;
+    max-width: 55px;
+  }
+  .product {
+    padding-bottom: 55px;
+  }
+}
+@media (max-width: 370px) {
+  .file {
+    font-size: 9px;
+    padding: 0 5px;
+  }
+  .art {
+    grid-template-columns: 95px minmax(0, 1fr) 95px;
+  }
+}
