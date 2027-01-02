@@ -1,7 +1,26 @@
 @import "tailwindcss";
 
-/* Expose the shadcn semantic variables to Tailwind v4 utilities. */
 @theme inline {
+  --font-mono: "SF Mono", ui-monospace, Consolas, Monaco, monospace;
+  --color-surface-window: var(--surface-window);
+  --color-surface-canvas: var(--surface-canvas);
+  --color-surface-panel: var(--surface-panel);
+  --color-surface-popover: var(--surface-popover);
+  --color-surface-control: var(--surface-control);
+  --color-surface-selected: var(--surface-selected);
+  --color-surface-menu-hover: var(--surface-menu-hover);
+  --color-surface-row-hover: var(--surface-row-hover);
+  --color-line-subtle: var(--line-subtle);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-signal: var(--signal);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-action-ink: var(--action-ink);
+
+  /* Compatibility utilities for existing components. */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -37,119 +56,132 @@
   --color-category-archive-subtle: var(--category-archive-subtle);
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
-  --radius-lg: calc(var(--radius) + 4px);
-  --radius-xl: calc(var(--radius) + 8px);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 6px);
 }
 
 /* Dark mode is driven by a .dark ancestor on <html>. */
 @custom-variant dark (&:is(.dark *));
 
+@utility font-ui {
+  font-weight: 510;
+}
+
+@utility focus-ring {
+  outline: none;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--signal) 40%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--signal) 20%, transparent);
+}
+
 @layer base {
   :root {
-    /* Primitive layer — ASICS raw values (asics.design.md) */
-    --asics-ink: #0a1f4f;
-    --asics-brand-red: #e60012;
-    --asics-brand-red-dark: #b8000f;
-    --asics-canvas: #ffffff;
-    --asics-ink-body: #1a1a1a;
-    --asics-ink-secondary: #666666;
-    --asics-hairline: #e5e5e5;
-    --asics-surface-1: #f5f5f5;
-    --asics-swatch-border: #cccccc;
-    /* Dark primitives — invented (ASICS has no dark spec) */
-    --asics-charcoal-bg: #121214;
-    --asics-charcoal-card: #1a1a1d;
-    --asics-charcoal-2: #232327;
-    --asics-charcoal-line: #2a2a2e;
-    --asics-charcoal-input: #3a3a3f;
-    --asics-navy-lift: #3d5a9e;
-    /* Functional status primitives — invented (ASICS has no green/amber spec) */
-    --asics-success: #1e7d32;
-    --asics-success-tint: #e7f4ec;
-    --asics-warning: #8a5300;
-    --asics-warning-tint: #fbeedd;
-    --asics-danger-tint: #fde7e9;
-    /* Category badge primitives */
-    --asics-category-folder: #1f4d8f;
-    --asics-category-folder-tint: #e8eefb;
-    --asics-category-archive: #8a5a00;
-    --asics-category-archive-tint: #fbf0db;
-
-    /* Semantic layer — shadcn contract (light) */
-    --radius: 0.25rem;
-    --background: var(--asics-canvas);
-    --foreground: var(--asics-ink-body);
-    --card: var(--asics-canvas);
-    --card-foreground: var(--asics-ink-body);
-    --popover: var(--asics-canvas);
-    --popover-foreground: var(--asics-ink-body);
-    --primary: var(--asics-ink);
-    --primary-foreground: var(--asics-canvas);
-    --secondary: var(--asics-surface-1);
-    --secondary-foreground: var(--asics-ink);
-    --muted: var(--asics-surface-1);
-    --muted-foreground: var(--asics-ink-secondary);
-    --accent: var(--asics-surface-1);
-    --accent-foreground: var(--asics-ink);
-    --destructive: var(--asics-brand-red);
-    --destructive-foreground: var(--asics-canvas);
-    --border: var(--asics-hairline);
-    --input: var(--asics-swatch-border);
-    --ring: var(--asics-ink);
-    --brand: var(--asics-brand-red);
-    --brand-foreground: var(--asics-canvas);
-    --brand-hover: var(--asics-brand-red-dark);
-    --heading: var(--asics-ink);
-    /* Functional status semantic layer (light) */
-    --status-success-foreground: var(--asics-success);
-    --status-success-subtle: var(--asics-success-tint);
-    --status-warning-foreground: var(--asics-warning);
-    --status-warning-subtle: var(--asics-warning-tint);
-    --status-danger-foreground: var(--asics-brand-red);
-    --status-danger-subtle: var(--asics-danger-tint);
-    /* Category semantic layer (light) */
-    --category-folder-foreground: var(--asics-category-folder);
-    --category-folder-subtle: var(--asics-category-folder-tint);
-    --category-archive-foreground: var(--asics-category-archive);
-    --category-archive-subtle: var(--asics-category-archive-tint);
+    --surface-window: #f4f4f4;
+    --surface-canvas: #ffffff;
+    --surface-panel: #ffffff;
+    --surface-popover: #ffffff;
+    --surface-control: #ffffff;
+    --surface-selected: #e9e8ea;
+    --surface-menu-hover: #f4f4f4;
+    --surface-row-hover: rgba(0, 0, 0, 0.03);
+    --line-subtle: #e9e8ea;
+    --line-strong: #dcdbdd;
+    --ink: #282a30;
+    --ink-muted: #6f6e77;
+    --ink-faint: #86848d;
+    --signal: #7170ff;
+    --action: #282a30;
+    --action-hover: #1f2024;
+    --action-ink: #ffffff;
+    --status-success-foreground: #1a7f37;
+    --status-warning-foreground: #b45309;
+    --status-danger-foreground: #d93036;
+    --status-success-subtle: color-mix(
+      in srgb,
+      var(--status-success-foreground) 10%,
+      var(--surface-canvas)
+    );
+    --status-warning-subtle: color-mix(
+      in srgb,
+      var(--status-warning-foreground) 10%,
+      var(--surface-canvas)
+    );
+    --status-danger-subtle: color-mix(
+      in srgb,
+      var(--status-danger-foreground) 10%,
+      var(--surface-canvas)
+    );
   }
 
   .dark {
-    --background: var(--asics-charcoal-bg);
-    --foreground: #ededed;
-    --card: var(--asics-charcoal-card);
-    --card-foreground: #ededed;
-    --popover: var(--asics-charcoal-card);
-    --popover-foreground: #ededed;
-    --primary: var(--asics-navy-lift);
-    --primary-foreground: #ffffff;
-    --secondary: var(--asics-charcoal-2);
-    --secondary-foreground: #ededed;
-    --muted: var(--asics-charcoal-2);
-    --muted-foreground: #8a8a8a;
-    --accent: var(--asics-charcoal-2);
-    --accent-foreground: #ededed;
-    --destructive: var(--asics-brand-red);
-    --destructive-foreground: #ffffff;
-    --border: var(--asics-charcoal-line);
-    --input: var(--asics-charcoal-input);
-    --ring: var(--asics-navy-lift);
-    --brand: var(--asics-brand-red);
-    --brand-foreground: #ffffff;
-    --brand-hover: var(--asics-brand-red-dark);
-    --heading: #fafafa;
-    /* Functional status semantic layer (dark) */
-    --status-success-foreground: #5fd08a;
-    --status-success-subtle: #16331f;
-    --status-warning-foreground: #e0a24a;
-    --status-warning-subtle: #3a2a12;
-    --status-danger-foreground: #ff6b74;
-    --status-danger-subtle: #3a1416;
-    /* Category semantic layer (dark) */
-    --category-folder-foreground: #8fb3f0;
-    --category-folder-subtle: #18233a;
-    --category-archive-foreground: #d6a85a;
-    --category-archive-subtle: #332612;
+    --surface-window: #0a0a0b;
+    --surface-canvas: #121212;
+    --surface-panel: #191a1c;
+    --surface-popover: #212122;
+    --surface-control: #1c1c1d;
+    --surface-selected: #2d2d2e;
+    --surface-menu-hover: #323234;
+    --surface-row-hover: rgba(255, 255, 255, 0.04);
+    --line-subtle: rgba(255, 255, 255, 0.06);
+    --line-strong: #323336;
+    --ink: #e5e6e9;
+    --ink-muted: #9d9da0;
+    --ink-faint: #6b6c70;
+    --signal: #7170ff;
+    --action: #e5e5e6;
+    --action-hover: #ffffff;
+    --action-ink: #08090a;
+    --status-success-foreground: #27a644;
+    --status-warning-foreground: #f59e0b;
+    --status-danger-foreground: #e5484d;
+    --status-success-subtle: color-mix(
+      in srgb,
+      var(--status-success-foreground) 15%,
+      var(--surface-canvas)
+    );
+    --status-warning-subtle: color-mix(
+      in srgb,
+      var(--status-warning-foreground) 15%,
+      var(--surface-canvas)
+    );
+    --status-danger-subtle: color-mix(
+      in srgb,
+      var(--status-danger-foreground) 15%,
+      var(--surface-canvas)
+    );
+  }
+
+  /* Resolve aliases alongside the active theme's role values. */
+  :root,
+  .dark {
+    --radius: 0.375rem;
+    --background: var(--surface-window);
+    --foreground: var(--ink);
+    --card: var(--surface-panel);
+    --card-foreground: var(--ink);
+    --popover: var(--surface-popover);
+    --popover-foreground: var(--ink);
+    --primary: var(--action);
+    --primary-foreground: var(--action-ink);
+    --secondary: var(--surface-selected);
+    --secondary-foreground: var(--ink);
+    --muted: var(--surface-selected);
+    --muted-foreground: var(--ink-muted);
+    --accent: var(--surface-row-hover);
+    --accent-foreground: var(--ink);
+    --destructive: var(--status-danger-foreground);
+    --destructive-foreground: var(--action-ink);
+    --border: var(--line-subtle);
+    --input: var(--line-strong);
+    --ring: var(--signal);
+    --heading: var(--ink);
+    --brand: var(--action);
+    --brand-foreground: var(--action-ink);
+    --brand-hover: var(--action-hover);
+    --category-folder-foreground: var(--ink-muted);
+    --category-folder-subtle: var(--surface-selected);
+    --category-archive-foreground: var(--ink-muted);
+    --category-archive-subtle: var(--surface-selected);
   }
 
   * {
@@ -163,10 +195,13 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    background: var(--surface-window);
+    color: var(--ink);
+    font-size: 13px;
+    font-feature-settings: "cv01", "ss03";
     overflow: hidden;
     font-family:
-      "Inter Variable", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      "Inter Variable", "SF Pro Display", system-ui, "Segoe UI", sans-serif;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
@@ -178,7 +213,7 @@
    wash that fades out, drawing the eye to where the row landed. */
 @keyframes row-settle {
   from {
-    background-color: var(--color-accent);
+    background-color: var(--surface-selected);
   }
   to {
     background-color: transparent;
@@ -221,17 +256,17 @@
    framed by an accent ring and floated on a deep elevation shadow so the lift is
    unmistakable. `position`/`z-index` float it above its neighbours so neither the
    ring nor the shadow is clipped by the next row's background. The first
-   box-shadow layer is the ring (a hard, zero-blur 2px spread in the primary
-   accent); the remaining layers are the soft drop shadow. A static state, not
+   box-shadow layer is the ring (a hard, zero-blur 2px spread in the signal
+   color); the remaining layers are the soft drop shadow. A static state, not
    motion, so it is kept under prefers-reduced-motion. No FLIP slide runs while a
    row is held, so the lift transform never competes with the drop animation. */
 .row-dragging {
   position: relative;
   z-index: 1;
   opacity: 0.95;
-  background-color: var(--color-accent);
+  background-color: var(--color-surface-selected);
   box-shadow:
-    0 0 0 2px var(--color-primary),
+    0 0 0 2px var(--color-signal),
     0 10px 24px -6px rgb(0 0 0 / 0.6),
     0 3px 6px -3px rgb(0 0 0 / 0.5);
   transform: translateY(-3px) scale(1.02);

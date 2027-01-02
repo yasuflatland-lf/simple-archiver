@@ -80,21 +80,15 @@ export function ConfirmDialog({
       >
         {/* Stop click propagation on the content card so clicks here do not bubble to the backdrop. */}
         <div
-          className="w-full max-w-sm rounded-lg border bg-background p-6 shadow-lg"
+          className="w-full max-w-[400px] rounded-xl border border-line-strong bg-surface-popover p-6 text-ink shadow-[0_16px_48px_rgba(0,0,0,0.3)]"
           onClick={(e) => e.stopPropagation()}
           role="none"
         >
-          <h2
-            id={titleId}
-            className="mb-2 text-base font-semibold leading-none tracking-tight"
-          >
+          <h2 id={titleId} className="mb-2 text-[15px] font-ui leading-none">
             {title}
           </h2>
           {description && (
-            <p
-              id={descriptionId}
-              className="mb-6 text-sm text-muted-foreground"
-            >
+            <p id={descriptionId} className="mb-6 text-[13px] text-ink-muted">
               {description}
             </p>
           )}
@@ -104,7 +98,7 @@ export function ConfirmDialog({
             </Button>
             <Button
               type="button"
-              variant="destructive"
+              variant="default"
               ref={confirmRef}
               onClick={onConfirm}
             >
