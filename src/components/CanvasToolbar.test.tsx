@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { openPath } from "@/lib/reveal";
@@ -10,6 +11,9 @@ vi.mock("@/lib/reveal", () => ({ openPath: vi.fn() }));
 
 const button = (name: string) => screen.getByRole("button", { name });
 const labels = () => screen.getAllByRole("button").map((b) => b.textContent);
+const announcement = () =>
+  screen.getByLabelText("Queue actions").querySelector('[aria-live="polite"]')
+    ?.textContent;
 const summary = {
   succeeded: [1],
   skipped: [],
@@ -43,8 +47,16 @@ beforeEach(() => {
   });
 });
 
-function expectBlocked(reason: string) {
+function expectSeparatorBetween(left: string, right: string) {
+  const separator = button(left).nextElementSibling;
+  expect(separator).toBeInstanceOf(HTMLSpanElement);
+  expect(separator?.getAttribute("aria-hidden")).toBe("true");
+  expect(separator?.nextElementSibling).toBe(button(right));
+}
+
+function expectBlocked(reason: string, tooltip: string) {
   const run = button("Run");
+  expect(run.title).toBe(tooltip);
   expect(run.hasAttribute("disabled")).toBe(false);
   expect(run.getAttribute("aria-disabled")).toBe("true");
   expect(run.getAttribute("aria-describedby")).toBe("run-disabled-reason");
@@ -60,26 +72,57 @@ it("announces the empty queue and explains why Run is unavailable", () => {
   render(<CanvasToolbar />);
   expect(screen.getByText("Queue")).toBeTruthy();
   expect(screen.getByText("0")).toBeTruthy();
-  expect(
-    screen.getByLabelText("Queue actions").querySelector('[aria-live="polite"]')
-      ?.textContent,
-  ).toBe("Queue 0");
+  expect(announcement()).toBe("Queue 0");
+  expect(screen.queryByRole("progressbar")).toBeNull();
   expect(labels()).toEqual(["Add", "Run"]);
-  expectBlocked("Add files");
+  const add = button("Add");
+  expect(add.nextElementSibling).toBe(button("Run"));
+  expect(add.getAttribute("aria-haspopup")).toBe("menu");
+  expect(add.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+  expectBlocked("Add files", "Add at least one item");
 });
 
-it("offers Clear and Add before Run while waiting for a destination", () => {
-  useJobStore.setState((s) => ({ draft: { ...s.draft, outputDir: null } }));
+it("keeps disabled Run focusable and ignores Enter", async () => {
+  const user = userEvent.setup();
+  useJobStore.setState((s) => ({ draft: { ...s.draft, items: [] } }));
+  render(<CanvasToolbar />);
+  button("Add").focus();
+  await user.tab();
+  expect(document.activeElement).toBe(button("Run"));
+  await user.keyboard("{Enter}");
+  expect(useJobStore.getState().runJob).not.toHaveBeenCalled();
+});
+
+it.each([
+  [{ outputDir: null }, "Choose a destination", "Choose an output directory"],
+  [{ namingTemplate: null }, "Set a name template", "Set a naming template"],
+] as const)("explains blocked Run for %o", (missing, hint, tooltip) => {
+  useJobStore.setState((s) => ({ draft: { ...s.draft, ...missing } }));
   render(<CanvasToolbar />);
   expect(labels()).toEqual(["Clear", "Add", "Run"]);
-  expect(button("Add").getAttribute("aria-haspopup")).toBe("menu");
-  expectBlocked("Choose a destination");
+  expectSeparatorBetween("Clear", "Add");
+  expectBlocked(hint, tooltip);
+});
+
+it("announces the queued item count", () => {
+  useJobStore.setState(({ draft }) => ({
+    draft: {
+      ...draft,
+      items: [...draft.items, { path: "/b", kind: "folder", outputStem: "b" }],
+    },
+  }));
+  render(<CanvasToolbar />);
+  expect(announcement()).toBe("Queue 2");
 });
 
 it("runs once with no hint when ready", () => {
   render(<CanvasToolbar />);
   expect(document.getElementById("run-disabled-reason")).toBeNull();
-  fireEvent.click(button("Run"));
+  const run = button("Run");
+  for (const attr of ["aria-disabled", "aria-describedby", "title"]) {
+    expect(run.hasAttribute(attr)).toBe(false);
+  }
+  fireEvent.click(run);
   expect(useJobStore.getState().runJob).toHaveBeenCalledOnce();
 });
 
@@ -101,14 +144,17 @@ it("requires confirmation to overwrite folders", () => {
 
 it("keeps the queue on dismissal and resets only on confirmation", () => {
   render(<CanvasToolbar />);
+  expect(screen.queryByRole("dialog")).toBeNull();
   fireEvent.click(button("Clear"));
   fireEvent.click(button("Cancel"));
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(useJobStore.getState().reset).not.toHaveBeenCalled();
   expect(useJobStore.getState().draft.items).toHaveLength(1);
   fireEvent.click(button("Clear"));
   const dialog = screen.getByRole("dialog", { name: "Clear the queue?" });
   fireEvent.click(within(dialog).getByRole("button", { name: "Clear" }));
   expect(useJobStore.getState().reset).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 it.each([
@@ -129,6 +175,9 @@ it.each([
     }));
     render(<CanvasToolbar />);
     expect(screen.getByText(title)).toBeTruthy();
+    const detail = "1 item · 25% · ETA 2s";
+    expect(screen.getByText(detail)).toBeTruthy();
+    expect(announcement()).toBe(`${title} ${detail}`);
     expect(
       screen
         .getByRole("progressbar", { name: "Overall progress" })
@@ -145,6 +194,7 @@ it("opens the output folder and starts a new batch without confirmation", () => 
   render(<CanvasToolbar />);
   expect(screen.getByText("1 succeeded")).toBeTruthy();
   expect(labels()).toEqual(["New batch", "Open folder"]);
+  expectSeparatorBetween("New batch", "Open folder");
   fireEvent.click(button("Open folder"));
   expect(openPath).toHaveBeenCalledWith("/out");
   fireEvent.click(button("New batch"));

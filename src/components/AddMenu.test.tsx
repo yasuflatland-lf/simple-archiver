@@ -1,9 +1,11 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { Button } from "@/components/ui/button";
 import { pickFiles, pickFolders } from "@/lib/dialog";
+import { currentPlatform } from "@/lib/platform";
+import { shortcutLabel } from "@/lib/shortcuts";
 import { resetJobStore, useJobStore } from "@/store/jobStore";
 
 import { AddMenu } from "./AddMenu";
@@ -33,6 +35,20 @@ it.each([
   await waitFor(() =>
     expect(useJobStore.getState().addItems).toHaveBeenCalledWith(paths),
   );
+});
+
+it("shows the platform shortcut for each menu item", async () => {
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Add" }));
+  const files = screen.getByRole("menuitem", { name: /Add files…/ });
+  const folders = screen.getByRole("menuitem", { name: /Add folder…/ });
+  const platform = currentPlatform();
+  expect(
+    within(files).getByText(shortcutLabel("addFiles", platform)),
+  ).toBeTruthy();
+  expect(
+    within(folders).getByText(shortcutLabel("addFolders", platform)),
+  ).toBeTruthy();
 });
 
 it("returns focus to the trigger on Escape", async () => {
