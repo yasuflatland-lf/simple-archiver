@@ -1,61 +1,43 @@
 import { RELEASES_URL } from "@/config";
+import { useLanguage } from "@/language";
 
-// Installation section with per-OS release cards.
+import { DownloadIcon } from "./Links";
+
 export function Install() {
+  const ja = useLanguage().lang === "ja";
   return (
-    <section aria-label="Installation" className="install" id="install">
-      <div className="install-copy">
-        <div className="kicker">Installation</div>
-        <h2>Multi platform, Mac and Windows.</h2>
-        <p>
-          Download the latest installer for your OS. Because the app is not
-          notarized by Apple or signed by a Windows publisher, the first launch
-          may show the standard OS security warning.
-        </p>
-        <div className="note">
-          Source stack: Tauri 2 native shell, Rust archive engine, Vite + React
-          + TypeScript frontend, Tailwind CSS, shadcn/ui, Radix primitives,
-          zustand state, and Inter typography.
-        </div>
+    <section
+      className="download wrap"
+      id="install"
+      aria-labelledby="install-title"
+    >
+      <h2 id="install-title">
+        {ja ? "Simple Archiver をダウンロード" : "Get Simple Archiver."}
+      </h2>
+      <p>
+        {ja
+          ? "GitHub Releases でお使いのOSに合ったインストーラーを選んでください。"
+          : "Download the installer for your Mac or Windows PC from GitHub Releases."}
+      </p>
+      <div className="installers">
+        {["macOS  ·  DMG", "Windows  ·  EXE / MSI"].map((label) => (
+          <a
+            key={label}
+            className="download-link"
+            href={RELEASES_URL}
+            rel="noreferrer"
+            target="_blank"
+          >
+            <DownloadIcon />
+            {label}
+          </a>
+        ))}
       </div>
-      <div className="release-panel">
-        <div className="release-grid">
-          <div className="release-card">
-            <div>
-              <h3>macOS</h3>
-              <p>
-                Use the universal .dmg build for Apple Silicon and Intel. Open
-                Anyway may be required on first launch.
-              </p>
-            </div>
-            <a
-              className="btn"
-              href={RELEASES_URL}
-              rel="noreferrer"
-              target="_blank"
-            >
-              Latest release
-            </a>
-          </div>
-          <div className="release-card">
-            <div>
-              <h3>Windows</h3>
-              <p>
-                Use the x64 setup executable or MSI installer. If SmartScreen
-                appears, choose More info, then Run anyway.
-              </p>
-            </div>
-            <a
-              className="btn"
-              href={RELEASES_URL}
-              rel="noreferrer"
-              target="_blank"
-            >
-              Latest release
-            </a>
-          </div>
-        </div>
-      </div>
+      <p className="warning">
+        {ja
+          ? "macOS 版は Apple の公証を受けておらず、Windows 版は未署名です。初回起動時に警告が表示される場合があります。"
+          : "The macOS app isn’t notarized and the Windows installer is unsigned. Your system may show a warning when you first open the app."}
+      </p>
     </section>
   );
 }

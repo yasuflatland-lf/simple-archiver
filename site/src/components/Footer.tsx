@@ -1,9 +1,17 @@
-// Page footer.
+import { useLanguage } from "@/language";
+
+import { Brand, GitHubLink } from "./Links";
+
 export function Footer() {
+  const { lang } = useLanguage();
   return (
-    <footer className="footer">
-      <div>Simple Archiver</div>
-      <div>Native batch zip archiver for Mac / Windows</div>
+    <footer className="wrap">
+      <Brand />
+      <div className="tools">
+        <a href="#top">{lang === "ja" ? "ページ上部へ ↑" : "Back to top ↑"}</a>
+        <GitHubLink />
+      </div>
+      <small lang="en">© SENN Project 2027</small>
     </footer>
   );
 }
