@@ -1,7 +1,7 @@
 import { Folder, Package, type LucideIcon } from "lucide-react";
-import { useRef } from "react";
 
 import type { OutputMode } from "@/bindings/OutputMode";
+import { useRadioGroup } from "@/hooks/useRadioGroup";
 import { cn } from "@/lib/utils";
 import { useJobStore } from "@/store/jobStore";
 
@@ -9,19 +9,17 @@ const OPTIONS: { value: OutputMode; label: string; Icon: LucideIcon }[] = [
   { value: "zip", label: "Re-archive", Icon: Package },
   { value: "folder", label: "Unarchive", Icon: Folder },
 ];
+const VALUES = OPTIONS.map((option) => option.value);
 
 /**
  * The radios expose the output mode to assistive technology. The sliding
  * thumb beneath the selected segment is decorative.
  */
 export function OutputModeToggle() {
-  const radios = useRef<(HTMLButtonElement | null)[]>([]);
   const mode = useJobStore((s) => s.draft.outputMode);
-
-  function choose(next: OutputMode) {
-    if (next === mode) return;
+  const radioProps = useRadioGroup(VALUES, mode, (next) => {
     void useJobStore.getState().setOutputMode(next);
-  }
+  });
 
   return (
     <div
@@ -43,28 +41,8 @@ export function OutputModeToggle() {
         return (
           <button
             key={opt.value}
-            ref={(node) => {
-              radios.current[index] = node;
-            }}
-            onKeyDown={(event) => {
-              const forward =
-                event.key === "ArrowRight" || event.key === "ArrowDown";
-              const backward =
-                event.key === "ArrowLeft" || event.key === "ArrowUp";
-              if (!forward && !backward) return;
-              event.preventDefault();
-              const next =
-                (index + (forward ? 1 : -1) + OPTIONS.length) % OPTIONS.length;
-              choose(OPTIONS[next].value);
-              radios.current[next]?.focus();
-            }}
+            {...radioProps(index)}
             type="button"
-            // A segmented toggle of buttons in a radiogroup is the intended
-            // pattern (a native radio input cannot host the segmented visual).
-            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
-            role="radio"
-            aria-checked={selected}
-            onClick={() => choose(opt.value)}
             className={cn(
               "relative z-10 flex flex-1 items-center justify-center gap-1.5 rounded-sm px-1 transition-colors duration-150 focus-visible:focus-ring motion-reduce:transition-none",
               selected ? "text-ink font-ui" : "text-ink-muted hover:text-ink",

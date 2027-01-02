@@ -56,3 +56,22 @@ it("does not re-push the policy when the current one is clicked", () => {
   fireEvent.click(screen.getByRole("radio", { name: /auto-rename/i }));
   expect(spy).not.toHaveBeenCalled();
 });
+
+it.each([
+  ["ArrowRight", "skip", "Skip"],
+  ["ArrowLeft", "overwrite", "Overwrite"],
+])("%s from Auto-rename selects %s and moves focus", (key, policy, label) => {
+  const spy = vi
+    .spyOn(useJobStore.getState(), "setConflictPolicy")
+    .mockResolvedValue();
+  render(<ConflictPolicySelect />);
+  const autoRename = screen.getByRole("radio", { name: "Auto-rename" });
+  autoRename.focus();
+
+  fireEvent.keyDown(autoRename, { key });
+
+  expect(spy).toHaveBeenCalledWith(policy);
+  expect(document.activeElement).toBe(
+    screen.getByRole("radio", { name: label }),
+  );
+});
