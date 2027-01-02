@@ -6,14 +6,12 @@ import { AppShell } from "@/components/AppShell";
 import { DropOverlay } from "@/components/DropOverlay";
 import { LeftRail } from "@/components/LeftRail";
 import { RightCanvas } from "@/components/RightCanvas";
-import { StatusBar } from "@/components/StatusBar";
 import { useFileDrop } from "@/hooks/useFileDrop";
 import { subscribeProgress } from "@/lib/archive";
 import { resolveInitialOutputDir } from "@/lib/output-dir-default";
 import { useJobStore } from "@/store/jobStore";
 
 function App() {
-  const error = useJobStore((s) => s.error);
   // Single OS drag-drop subscription for the whole app; drives DropOverlay.
   const { isDragging } = useFileDrop();
 
@@ -103,20 +101,9 @@ function App() {
     };
   }, []);
 
-  // Surface the latest store error in a single top-level banner slot.
-  const banner =
-    error !== null ? (
-      <p
-        role="alert"
-        className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-      >
-        {error}
-      </p>
-    ) : undefined;
-
   return (
     <>
-      <AppShell rail={<LeftRail />} banner={banner} statusBar={<StatusBar />}>
+      <AppShell rail={<LeftRail />}>
         <RightCanvas />
       </AppShell>
       <DropOverlay visible={isDragging} />

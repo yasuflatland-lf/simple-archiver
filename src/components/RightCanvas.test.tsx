@@ -6,7 +6,7 @@ import { resetJobStore, useJobStore } from "@/store/jobStore";
 
 import { RightCanvas } from "./RightCanvas";
 
-// EmptyQueue / AddSourceButtons reach the dialog plugin on interaction; mock it
+// Add menus reach the dialog plugin on interaction; mock it
 // so the canvas renders without a native Tauri runtime.
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({
@@ -63,11 +63,23 @@ describe("RightCanvas", () => {
     expect(screen.getAllByText("a.rar").length).toBe(2);
   });
 
-  it("offers the browse fallback to add more sources when items are queued", () => {
-    setItems(2);
+  it("places the error between the toolbar and the queue", () => {
+    setItems(1);
+    useJobStore.setState({ error: "Cannot add items" });
     render(<RightCanvas />);
-    expect(screen.getByRole("button", { name: /add files/i })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /add folder/i })).toBeTruthy();
+    const toolbar = screen.getByLabelText("Queue actions");
+    const alert = screen.getByRole("alert");
+    expect(toolbar.nextElementSibling).toBe(alert);
+    expect(alert.nextElementSibling?.contains(screen.getByRole("table"))).toBe(
+      true,
+    );
+  });
+
+  it("omits the alert when there is no error", () => {
+    setItems(1);
+    render(<RightCanvas />);
+    expect(screen.getByRole("button", { name: "Add" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("offers the Clear action in the queued-phase toolbar", () => {
@@ -115,7 +127,7 @@ describe("RightCanvas", () => {
     });
     render(<RightCanvas />);
     expect(
-      screen.getByRole("region", { name: /overall progress/i }),
+      screen.getByRole("progressbar", { name: /overall progress/i }),
     ).toBeTruthy();
     expect(screen.getByRole("grid")).toBeTruthy();
   });
@@ -129,8 +141,8 @@ describe("RightCanvas", () => {
     expect(screen.queryByTestId("empty-queue")).toBeNull();
   });
 
-  it("shows the drop zone and the last-batch chip after a clear", () => {
-    // Clear folds the Ledger back to the drop zone while pinning the chip.
+  it("shows the drop zone and the last-batch chip after New batch", () => {
+    // New batch folds the Ledger back to the drop zone while pinning the chip.
     useJobStore.setState({
       cleared: true,
       summary: null,
@@ -163,7 +175,7 @@ describe("RightCanvas", () => {
     });
     render(<RightCanvas />);
     expect(
-      screen.getByRole("region", { name: /overall progress/i }),
+      screen.getByRole("progressbar", { name: /overall progress/i }),
     ).toBeTruthy();
     // The summary panel must not show while a job is still running.
     expect(screen.queryByRole("status", { name: /run summary/i })).toBeNull();

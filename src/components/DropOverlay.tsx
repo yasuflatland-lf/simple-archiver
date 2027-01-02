@@ -15,9 +15,11 @@ export function DropOverlay({ visible }: DropOverlayProps) {
     <div
       data-testid="drop-overlay"
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center border-2 border-dashed border-primary bg-primary/10 text-primary"
+      className="pointer-events-none fixed inset-0 z-50 bg-[color-mix(in_srgb,var(--surface-window)_80%,transparent)] transition-opacity duration-150 starting:opacity-0 motion-reduce:transition-none"
     >
-      <p className="text-lg font-semibold">Drop to add</p>
+      <div className="absolute inset-2 flex items-center justify-center rounded-lg border border-dashed border-signal">
+        <p className="text-[0.9375rem] font-ui text-ink">Drop to add</p>
+      </div>
     </div>
   );
 }

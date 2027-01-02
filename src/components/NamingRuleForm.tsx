@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DEFAULT_TEMPLATE } from "@/lib/naming";
-import { cn } from "@/lib/utils";
 import { useJobStore } from "@/store/jobStore";
 
 // Re-export so existing importers (and tests) keep a stable entry point while
@@ -68,10 +67,7 @@ export function NamingRuleForm({
     <div className="flex flex-col gap-1.5">
       <Label
         htmlFor="naming-template"
-        className={cn(
-          "text-xs font-medium uppercase tracking-[0.96px] text-muted-foreground",
-          hideLabel && "sr-only",
-        )}
+        className={hideLabel ? "sr-only" : undefined}
       >
         Name
       </Label>
