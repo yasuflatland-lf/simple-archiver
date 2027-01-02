@@ -46,9 +46,7 @@
   --color-brand-hover: var(--brand-hover);
   --color-heading: var(--heading);
   --color-status-success-foreground: var(--status-success-foreground);
-  --color-status-success-subtle: var(--status-success-subtle);
   --color-status-warning-foreground: var(--status-warning-foreground);
-  --color-status-warning-subtle: var(--status-warning-subtle);
   --color-status-danger-foreground: var(--status-danger-foreground);
   --color-status-danger-subtle: var(--status-danger-subtle);
   --color-category-folder-foreground: var(--category-folder-foreground);
@@ -97,16 +95,6 @@
     --status-success-foreground: #1a7f37;
     --status-warning-foreground: #b45309;
     --status-danger-foreground: #d93036;
-    --status-success-subtle: color-mix(
-      in srgb,
-      var(--status-success-foreground) 10%,
-      var(--surface-canvas)
-    );
-    --status-warning-subtle: color-mix(
-      in srgb,
-      var(--status-warning-foreground) 10%,
-      var(--surface-canvas)
-    );
     --status-danger-subtle: color-mix(
       in srgb,
       var(--status-danger-foreground) 10%,
@@ -135,16 +123,6 @@
     --status-success-foreground: #27a644;
     --status-warning-foreground: #f59e0b;
     --status-danger-foreground: #e5484d;
-    --status-success-subtle: color-mix(
-      in srgb,
-      var(--status-success-foreground) 15%,
-      var(--surface-canvas)
-    );
-    --status-warning-subtle: color-mix(
-      in srgb,
-      var(--status-warning-foreground) 15%,
-      var(--surface-canvas)
-    );
     --status-danger-subtle: color-mix(
       in srgb,
       var(--status-danger-foreground) 15%,
@@ -251,24 +229,18 @@
   animation: copied-pop 1500ms ease-out forwards;
 }
 
-/* "Picked up" affordance for the row being dragged: the row stays near-opaque so
-   it reads as a solid card lifted off the list — the earlier 0.6 translucency
-   ghosted the row and made the grab cue look weak on the dark table — and is
-   framed by an accent ring and floated on a deep elevation shadow so the lift is
-   unmistakable. `position`/`z-index` float it above its neighbours so neither the
-   ring nor the shadow is clipped by the next row's background. The first
-   box-shadow layer is the ring (a hard, zero-blur 2px spread in the signal
-   color); the remaining layers are the soft drop shadow. A static state, not
-   motion, so it is kept under prefers-reduced-motion. No FLIP slide runs while a
-   row is held, so the lift transform never competes with the drop animation. */
+/* Keep the ring above adjacent row backgrounds. */
 .row-dragging {
   position: relative;
   z-index: 1;
-  opacity: 0.95;
-  background-color: var(--color-surface-selected);
-  box-shadow:
-    0 0 0 2px var(--color-signal),
-    0 10px 24px -6px rgb(0 0 0 / 0.6),
-    0 3px 6px -3px rgb(0 0 0 / 0.5);
-  transform: translateY(-3px) scale(1.02);
+  background-color: var(--surface-selected);
+  box-shadow: 0 0 0 1px var(--signal);
+}
+
+[data-drop-edge="top"] {
+  box-shadow: inset 0 2px 0 var(--signal);
+}
+
+[data-drop-edge="bottom"] {
+  box-shadow: inset 0 -2px 0 var(--signal);
 }

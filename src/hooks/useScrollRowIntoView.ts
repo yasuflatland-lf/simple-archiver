@@ -6,8 +6,8 @@ import { scrollDeltaToShowRow } from "@/lib/row-visibility";
 export type ScrollRowIntoView = (index: number) => void;
 
 interface ScrollRowIntoViewRefs {
-  /** The element wrapping the rows (the <table>); rows carry `data-row-index`. */
-  tableRef: RefObject<HTMLElement | null>;
+  /** The element wrapping the rows; rows carry `data-row-index`. */
+  listRef: RefObject<HTMLElement | null>;
   /** The vertical scroller. Omitted (or null) makes the returned callback inert. */
   scrollContainerRef?: RefObject<HTMLElement | null>;
 }
@@ -29,16 +29,16 @@ interface ScrollRowIntoViewRefs {
  * is 0, and nothing scrolls — the same way column auto-fit degrades.
  */
 export function useScrollRowIntoView({
-  tableRef,
+  listRef,
   scrollContainerRef,
 }: ScrollRowIntoViewRefs): ScrollRowIntoView {
   return useCallback(
     (index: number) => {
       const scroller = scrollContainerRef?.current;
-      const table = tableRef.current;
-      if (!scroller || !table) return;
-      const row = table.querySelector<HTMLElement>(
-        `tr[data-row-index="${index}"]`,
+      const list = listRef.current;
+      if (!scroller || !list) return;
+      const row = list.querySelector<HTMLElement>(
+        `[data-row-index="${index}"]`,
       );
       if (!row) return;
       const rowBounds = row.getBoundingClientRect();
@@ -54,6 +54,6 @@ export function useScrollRowIntoView({
       // given it follows the same (instant) path as the property write.
       if (delta !== 0) scroller.scrollBy({ top: delta });
     },
-    [tableRef, scrollContainerRef],
+    [listRef, scrollContainerRef],
   );
 }

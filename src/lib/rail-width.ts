@@ -1,8 +1,8 @@
 /** localStorage key for the user's chosen left-rail width, in pixels. */
 export const RAIL_WIDTH_STORAGE_KEY = "simple-archiver-rail-width";
 
-/** Default left-rail width in px (the previous fixed `w-80` = 20rem = 320px). */
-export const DEFAULT_RAIL_WIDTH = 320;
+/** Initial rail width in pixels when no valid width is stored. */
+export const DEFAULT_RAIL_WIDTH = 260;
 
 /** Minimum left-rail width in px — keeps the setup controls from collapsing. */
 export const MIN_RAIL_WIDTH = 240;
