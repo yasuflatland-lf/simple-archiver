@@ -29,7 +29,7 @@ fn read_zip_entries(path: &std::path::Path) -> BTreeMap<String, String> {
     let mut entries = BTreeMap::new();
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i).unwrap();
-        let name = entry.name().to_string();
+        let name = entry.name().unwrap().to_string();
         let mut body = String::new();
         entry.read_to_string(&mut body).unwrap();
         entries.insert(name, body);

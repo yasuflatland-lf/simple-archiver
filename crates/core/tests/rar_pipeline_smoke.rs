@@ -52,7 +52,7 @@ async fn rar_is_extracted_and_recompressed_to_zip() {
     let bytes = std::fs::read(&zip_path).expect("read zip");
     let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).expect("open zip");
     let names: Vec<String> = (0..archive.len())
-        .map(|i| archive.by_index(i).unwrap().name().to_string())
+        .map(|i| archive.by_index(i).unwrap().name().unwrap().to_string())
         .collect();
     assert!(
         names.iter().any(|n| n.ends_with("hello world.txt")),
