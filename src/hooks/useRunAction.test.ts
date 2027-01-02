@@ -38,13 +38,27 @@ describe("useRunAction", () => {
     expect(runJob).not.toHaveBeenCalled();
   });
 
-  it("starts a ready Zip job immediately even with overwrite selected", () => {
+  it("waits for confirmation before overwriting ZIP files", () => {
     const { result, runJob } = setup({ conflictPolicy: "overwrite" });
     expect(result.current.canRun).toBe(true);
     expect(result.current.disabledReason).toBe("");
     act(() => result.current.requestRun());
+    expect(result.current.confirmOpen).toBe(true);
+    expect(runJob).not.toHaveBeenCalled();
+    act(() => result.current.confirmOverwrite());
     expect(runJob).toHaveBeenCalledOnce();
+    expect(result.current.confirmOpen).toBe(false);
   });
+
+  it.each(["autoRename", "skip"] as const)(
+    "starts a Re-archive job immediately with %s",
+    (conflictPolicy) => {
+      const { result, runJob } = setup({ conflictPolicy });
+      act(() => result.current.requestRun());
+      expect(result.current.confirmOpen).toBe(false);
+      expect(runJob).toHaveBeenCalledOnce();
+    },
+  );
 
   it("starts a Folder job immediately with automatic renaming", () => {
     const { result, runJob } = setup({ outputMode: "folder" });
