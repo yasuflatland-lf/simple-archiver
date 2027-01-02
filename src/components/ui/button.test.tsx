@@ -4,10 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 import { Button } from "./button";
 
 describe("Button variants", () => {
-  it("exposes the requested brand variant", () => {
-    render(<Button variant="brand">Compress</Button>);
+  it("exposes the requested outline variant", () => {
+    render(<Button variant="outline">Compress</Button>);
     const btn = screen.getByRole("button", { name: /compress/i });
-    expect(btn.getAttribute("data-variant")).toBe("brand");
+    expect(btn.getAttribute("data-variant")).toBe("outline");
   });
 
   it("exposes the default variant when omitted", () => {

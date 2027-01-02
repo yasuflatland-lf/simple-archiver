@@ -106,17 +106,11 @@ describe("LeftRail", () => {
     expect(screen.getByRole("radiogroup", { name: /output as/i })).toBeTruthy();
   });
 
-  it("renders the Run control inside the rail", () => {
+  it("leaves Run and Cancel to the canvas", () => {
     render(<LeftRail />);
-    expect(screen.getByRole("button", { name: /^run$/i })).toBeTruthy();
-  });
-
-  it("shows the Cancel control while a job runs", () => {
-    setMode("zip", "/out");
-    useJobStore.setState({ running: true });
-    render(<LeftRail />);
-    expect(screen.getByRole("button", { name: /cancel/i })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^run$/i })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /^(run|cancel)$/i }),
+    ).toBeNull();
   });
 
   it("keeps the controls inside the output settings rail", () => {
@@ -126,9 +120,7 @@ describe("LeftRail", () => {
     });
     const content = screen.getByTestId("rail-content");
     expect(content.parentElement).toBe(region);
-    expect(
-      content.contains(screen.getByRole("button", { name: /^run$/i })),
-    ).toBe(true);
+    expect(content.contains(screen.getByTestId("result-preview"))).toBe(true);
   });
 
   it("keeps the controls at least the default rail width so a narrow pane scrolls", () => {
@@ -138,13 +130,5 @@ describe("LeftRail", () => {
     // overflows and the rail scrolls horizontally instead of compressing.
     const content = screen.getByTestId("rail-content");
     expect(content.style.minWidth).toBe(`${DEFAULT_RAIL_WIDTH}px`);
-  });
-
-  it("keeps Run accessibly disabled with a describedby reason when not ready", () => {
-    // No items + no destination → Run is unavailable.
-    render(<LeftRail />);
-    const run = screen.getByRole("button", { name: /^run$/i });
-    expect(run.getAttribute("aria-disabled")).toBe("true");
-    expect(run.getAttribute("aria-describedby")).toBe("run-disabled-reason");
   });
 });

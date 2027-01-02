@@ -13,7 +13,6 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: actionClasses,
-        brand: actionClasses,
         destructive: "rounded-full bg-status-danger-foreground text-white",
         outline:
           "rounded-full border border-line-strong bg-surface-control text-ink hover:bg-surface-selected",

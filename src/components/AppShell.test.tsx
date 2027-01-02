@@ -1,5 +1,4 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_RAIL_WIDTH, RAIL_WIDTH_STORAGE_KEY } from "@/lib/rail-width";
@@ -22,30 +21,17 @@ describe("AppShell", () => {
     vi.restoreAllMocks();
   });
 
-  function renderShell(banner?: ReactNode) {
+  function renderShell() {
     render(
-      <AppShell
-        rail={<div>RAIL</div>}
-        banner={banner}
-        statusBar={<div>STATUS</div>}
-      >
+      <AppShell rail={<div>RAIL</div>}>
         <div>CANVAS</div>
       </AppShell>,
     );
   }
 
-  it("renders the rail, canvas, and footer slots", () => {
+  it("omits the status footer", () => {
     renderShell();
-    expect(screen.getByText("RAIL")).toBeTruthy();
-    expect(screen.getByText("CANVAS")).toBeTruthy();
-    expect(screen.getByRole("contentinfo").textContent).toContain("STATUS");
-  });
-
-  it("renders no header/banner landmark", () => {
-    // The header region was removed; the body (rail + canvas) is the topmost
-    // content zone.
-    renderShell();
-    expect(screen.queryByRole("banner")).toBeNull();
+    expect(screen.queryByRole("contentinfo")).toBeNull();
   });
 
   it("places the rail before the canvas inside the body", () => {
@@ -54,25 +40,9 @@ describe("AppShell", () => {
     const rail = screen.getByTestId("rail-pane");
     expect(body.firstElementChild).toBe(rail);
     expect(rail.contains(screen.getByText("RAIL"))).toBe(true);
-    expect(body.lastElementChild).toBe(screen.getByText("CANVAS"));
-  });
-
-  it("keeps the footer outside the two-pane body in the shell", () => {
-    renderShell();
-    const shell = screen.getByTestId("app-shell");
-    const body = screen.getByTestId("app-body");
-    expect(body.parentElement).toBe(shell);
-    expect(body.nextElementSibling).toBe(screen.getByRole("contentinfo"));
-  });
-
-  it("omits the banner region when no banner is provided", () => {
-    renderShell();
-    expect(screen.queryByTestId("app-banner")).toBeNull();
-  });
-
-  it("renders the banner region when a banner is provided", () => {
-    renderShell(<div>OOPS</div>);
-    expect(screen.getByTestId("app-banner").textContent).toContain("OOPS");
+    expect(body.lastElementChild).toBe(
+      screen.getByText("CANVAS").parentElement,
+    );
   });
 
   it("renders a draggable separator between the rail and the canvas", () => {

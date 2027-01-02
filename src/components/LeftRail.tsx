@@ -2,17 +2,15 @@ import { ConflictPolicySelect } from "@/components/ConflictPolicySelect";
 import { NamingRuleForm } from "@/components/NamingRuleForm";
 import { OutputModeToggle } from "@/components/OutputModeToggle";
 import { ResultPreview } from "@/components/ResultPreview";
-import { RunControls } from "@/components/RunControls";
 import { StartNumberForm } from "@/components/StartNumberForm";
 import { DEFAULT_RAIL_WIDTH } from "@/lib/rail-width";
 import { useJobStore } from "@/store/jobStore";
 
 /**
- * The left rail: the fixed column of OUTPUT settings and the run action. It is a
+ * The left rail: the fixed column of OUTPUT settings. It is a
  * result-led layout — the mode toggle picks the output shape, the ResultPreview
  * card is the visual anchor ("where + what will I get"), and the mode-specific
  * controls (zip: naming + start number; folder: collision policy) feed it.
- * RunControls is pinned to the foot via mt-auto.
  *
  * The rail fills its resizable pane (width owned by AppShell). On a viewport too
  * short to fit, it scrolls internally; its content wrapper never collapses below
@@ -59,11 +57,6 @@ export function LeftRail() {
             </div>
           </div>
         )}
-
-        {/* The run action is pinned to the foot of the rail. */}
-        <div className="mt-auto border-t border-border pt-4">
-          <RunControls />
-        </div>
       </div>
     </aside>
   );

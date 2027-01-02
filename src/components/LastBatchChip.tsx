@@ -1,8 +1,7 @@
 import { FolderOpen, Undo2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { messageFromReason } from "@/lib/errors";
-import { openPath } from "@/lib/reveal";
+import { openDirectory } from "@/store/job-actions";
 import { useJobStore } from "@/store/jobStore";
 
 /**
@@ -27,15 +26,8 @@ export function LastBatchChip() {
   // Pluralize the noun so "1 item" reads naturally next to "3 items".
   const itemLabel = count === 1 ? "item" : "items";
 
-  // Surface an Open failure through the shared store error path rather than
-  // swallowing it, mirroring the Ledger's handlers.
-  async function openDestination() {
-    if (outputDir === null) return;
-    try {
-      await openPath(outputDir);
-    } catch (reason) {
-      useJobStore.setState({ error: messageFromReason(reason) });
-    }
+  function openDestination() {
+    return openDirectory(outputDir);
   }
 
   return (
