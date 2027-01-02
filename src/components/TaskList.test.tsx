@@ -35,6 +35,12 @@ function makeItems(n: number) {
 // Rendering
 // ---------------------------------------------------------------------------
 
+function itemRows() {
+  return screen
+    .getAllByRole("row")
+    .filter((row) => row.hasAttribute("data-row-index"));
+}
+
 describe("TaskList rendering", () => {
   it("renders sequence numbers, basenames, kind badges, and preview names", () => {
     useJobStore.setState({
@@ -50,7 +56,7 @@ describe("TaskList rendering", () => {
             kind: "rar",
             outputStem: "archive",
           },
-          { path: "/tmp/photos", kind: "folder", outputStem: "photos" },
+          { path: "/tmp/photos.zip", kind: "zip", outputStem: "photos" },
         ],
         namingTemplate: null,
         startNumber: 1,
@@ -63,24 +69,38 @@ describe("TaskList rendering", () => {
 
     render(<TaskList />);
 
-    // Sequence numbers
-    expect(screen.getByText("1")).toBeTruthy();
-    expect(screen.getByText("2")).toBeTruthy();
-    expect(screen.getByText("3")).toBeTruthy();
+    const grid = screen.getByRole("grid", { name: /^Queue\b/ });
+    expect(grid.getAttribute("aria-multiselectable")).toBe("true");
+    const rows = itemRows();
+    expect(rows).toHaveLength(3);
+    rows.forEach((row, i) => {
+      expect(within(row).getByText(String(i + 1))).toBeTruthy();
+      expect(within(row).getByText(["folder", "rar", "zip"][i])).toBeTruthy();
+      const name = ["folder1", "archive.rar", "photos.zip"][i];
+      expect(within(row).getByText(name)).toBeTruthy();
+      expect(within(row).getByText(`out_00${i + 1}.zip`)).toBeTruthy();
+      for (const label of [
+        "Move up",
+        "Move down",
+        `Remove ${name} from queue`,
+      ]) {
+        expect(within(row).getByRole("button", { name: label })).toBeTruthy();
+      }
+    });
+  });
 
-    // Basenames
-    expect(screen.getByText("folder1")).toBeTruthy();
-    expect(screen.getByText("archive.rar")).toBeTruthy();
-    expect(screen.getByText("photos")).toBeTruthy();
-
-    // Kind badges
-    expect(screen.getAllByText("folder").length).toBe(2);
-    expect(screen.getByText("rar")).toBeTruthy();
-
-    // Preview names
-    expect(screen.getByText("out_001.zip")).toBeTruthy();
-    expect(screen.getByText("out_002.zip")).toBeTruthy();
-    expect(screen.getByText("out_003.zip")).toBeTruthy();
+  it("selects a row, adds a row with Cmd and extends a range with Shift", () => {
+    installReorderingStore(4);
+    render(<TaskList />);
+    const rows = itemRows();
+    const selected = () => screen.getAllByRole("row", { selected: true });
+    fireEvent.click(rows[0]);
+    expect(selected()).toEqual([rows[0]]);
+    fireEvent.click(rows[3], { metaKey: true });
+    expect(selected()).toEqual([rows[0], rows[3]]);
+    fireEvent.click(rows[0]);
+    fireEvent.click(rows[2], { shiftKey: true });
+    expect(selected()).toEqual(rows.slice(0, 3));
   });
 
   it("labels the last column header 'Actions'", () => {
@@ -583,9 +603,7 @@ describe("TaskList progress", () => {
 // Rows reorder via pointer events rather than HTML5 drag-and-drop: Tauri's
 // webview drag-drop handler — which the file-drop-to-add feature relies on —
 // intercepts native drag gestures so the DOM `drop` event never fires in the
-// app. Pointer events are not intercepted, so dragging a row by its grip handle
-// reorders it. The grip starts the drag; the row under the pointer is the drop
-// target; releasing the pointer commits the move.
+// app. Pointer events let the whole row act as a drag surface.
 // ---------------------------------------------------------------------------
 
 describe("TaskList pointer reorder", () => {
@@ -602,11 +620,6 @@ describe("TaskList pointer reorder", () => {
       previewNames: [],
       ...extra,
     });
-  }
-
-  // The first <tr> is the header; the remaining rows are the reorderable items.
-  function bodyRows() {
-    return screen.getAllByRole("row").slice(1) as HTMLTableRowElement[];
   }
 
   // The grip handle that starts a drag for the row at `index`.
@@ -649,9 +662,9 @@ describe("TaskList pointer reorder", () => {
     setItems(3, { reorder });
     render(<TaskList />);
 
-    const rows = bodyRows();
+    const rows = itemRows();
     stubRect(rows[2], 40);
-    fireEvent.pointerDown(handle(0));
+    fireEvent.pointerDown(rows[0]);
     // Bottom half of the last row -> gap = 3 (after last). from=0 -> to=2.
     fireEvent.pointerMove(rows[2], { clientY: bottomHalf(40) });
     fireEvent.pointerUp(rows[2], { clientY: bottomHalf(40) });
@@ -664,9 +677,9 @@ describe("TaskList pointer reorder", () => {
     setItems(3, { reorder });
     render(<TaskList />);
 
-    const rows = bodyRows();
+    const rows = itemRows();
     stubRect(rows[0], 0);
-    fireEvent.pointerDown(handle(2));
+    fireEvent.pointerDown(rows[2], { clientY: 50 });
     // Top half of the first row -> gap = 0. from=2, gap<=from -> to=0.
     fireEvent.pointerMove(rows[0], { clientY: topHalf(0) });
     fireEvent.pointerUp(rows[0], { clientY: topHalf(0) });
@@ -679,8 +692,9 @@ describe("TaskList pointer reorder", () => {
     setItems(3, { reorder });
     render(<TaskList />);
 
-    const rows = bodyRows();
-    fireEvent.pointerDown(handle(1));
+    const rows = itemRows();
+    fireEvent.pointerDown(rows[1], { clientY: 30 });
+    fireEvent.pointerMove(rows[1], { clientY: 38 });
     fireEvent.pointerUp(rows[1]);
 
     expect(reorder).not.toHaveBeenCalled();
@@ -690,9 +704,9 @@ describe("TaskList pointer reorder", () => {
     setItems(3);
     render(<TaskList />);
 
-    const rows = bodyRows();
+    const rows = itemRows();
     stubRect(rows[2], 40);
-    fireEvent.pointerDown(handle(0));
+    fireEvent.pointerDown(rows[0]);
     fireEvent.pointerMove(rows[2], { clientY: topHalf(40) });
 
     expect(rows[2].getAttribute("data-drop-edge")).toBe("top");
@@ -706,7 +720,7 @@ describe("TaskList pointer reorder", () => {
     setItems(3);
     render(<TaskList />);
 
-    const rows = bodyRows();
+    const rows = itemRows();
     // Pressing the grip arms the drag immediately, so the row is "picked up".
     fireEvent.pointerDown(handle(0));
 
@@ -719,10 +733,10 @@ describe("TaskList pointer reorder", () => {
     setItems(3);
     render(<TaskList />);
 
-    const rows = bodyRows();
+    const rows = itemRows();
     stubRect(rows[1], 20);
     // Drag row 0 and hover the upper half of row 1.
-    fireEvent.pointerDown(handle(0));
+    fireEvent.pointerDown(rows[0]);
     fireEvent.pointerMove(rows[1], { clientY: topHalf(20) });
 
     // Only row 1 should show the insertion line.
@@ -736,9 +750,9 @@ describe("TaskList pointer reorder", () => {
     setItems(3);
     render(<TaskList />);
 
-    const rows = bodyRows();
+    const rows = itemRows();
     stubRect(rows[2], 40);
-    fireEvent.pointerDown(handle(0));
+    fireEvent.pointerDown(rows[0]);
     fireEvent.pointerMove(rows[2], { clientY: bottomHalf(40) });
 
     expect(rows[2].getAttribute("data-drop-edge")).toBe("bottom");
@@ -748,13 +762,13 @@ describe("TaskList pointer reorder", () => {
     setItems(3);
     render(<TaskList />);
 
-    const rows = bodyRows();
+    const rows = itemRows();
     stubRect(rows[2], 40);
-    fireEvent.pointerDown(handle(0));
+    fireEvent.pointerDown(rows[0]);
     fireEvent.pointerMove(rows[2], { clientY: topHalf(40) });
     fireEvent.pointerUp(document.body);
 
-    const after = bodyRows();
+    const after = itemRows();
     expect(after[0].getAttribute("data-dragging")).toBeNull();
     expect(after[2].getAttribute("data-drop-edge")).toBeNull();
   });
@@ -775,9 +789,9 @@ describe("TaskList pointer reorder", () => {
 
     expect(handle(0).getAttribute("data-disabled")).toBe("true");
 
-    const rows = bodyRows();
-    fireEvent.pointerDown(handle(0));
-    fireEvent.pointerMove(rows[2]);
+    const rows = itemRows();
+    fireEvent.pointerDown(rows[0]);
+    fireEvent.pointerMove(rows[2], { clientY: 56 });
     fireEvent.pointerUp(rows[2]);
 
     expect(reorder).not.toHaveBeenCalled();
@@ -790,7 +804,7 @@ describe("TaskList pointer reorder", () => {
     // The drag column is first in the model and the first <col>/<td>.
     expect(TASK_COLUMNS[0].key).toBe("drag");
 
-    const firstRow = bodyRows()[0];
+    const firstRow = itemRows()[0];
     const firstCell = firstRow.querySelector("td");
     // The grip lives in the first cell of each row.
     expect(firstCell?.contains(handle(0))).toBe(true);
@@ -801,9 +815,9 @@ describe("TaskList pointer reorder", () => {
     setItems(3, { reorder });
     render(<TaskList />);
 
-    const rows = bodyRows();
+    const rows = itemRows();
     stubRect(rows[2], 40);
-    // Press the row body (not the grip), then move well past 5px to arm + drop.
+    // Press the row body, then move well past 5px to arm + drop.
     fireEvent.pointerDown(rows[0], { clientX: 0, clientY: 0 });
     fireEvent.pointerMove(rows[2], { clientX: 0, clientY: bottomHalf(40) });
     fireEvent.pointerUp(rows[2], { clientX: 0, clientY: bottomHalf(40) });
@@ -816,7 +830,7 @@ describe("TaskList pointer reorder", () => {
     setItems(3, { reorder });
     render(<TaskList />);
 
-    const rows = bodyRows();
+    const rows = itemRows();
     stubRect(rows[1], 20);
     fireEvent.pointerDown(rows[0], { clientX: 0, clientY: 0 });
     // Move only 3px — below DRAG_THRESHOLD_PX (5).
@@ -831,7 +845,7 @@ describe("TaskList pointer reorder", () => {
     setItems(3, { reorder });
     render(<TaskList />);
 
-    const rows = bodyRows();
+    const rows = itemRows();
     stubRect(rows[2], 40);
     // Press the 'Move down' button, then move the pointer over a far row.
     const moveDown = within(rows[0]).getByLabelText("Move down");
@@ -846,7 +860,7 @@ describe("TaskList pointer reorder", () => {
     setItems(3);
     render(<TaskList />);
 
-    const rows = bodyRows();
+    const rows = itemRows();
     for (const row of rows) {
       expect(row.getAttribute("aria-roledescription")).toBe("draggable item");
     }
@@ -856,7 +870,7 @@ describe("TaskList pointer reorder", () => {
     setItems(3);
     render(<TaskList />);
 
-    const rows = bodyRows();
+    const rows = itemRows();
     expect(rows).toHaveLength(3);
     rows.forEach((row, index) => {
       expect(handle(index).hasAttribute("data-disabled")).toBe(false);
@@ -869,10 +883,10 @@ describe("TaskList pointer reorder", () => {
     setItems(3);
     render(<TaskList />);
 
-    const rows = bodyRows();
+    const rows = itemRows();
     stubRect(rows[0], 0);
     stubRect(rows[2], 40);
-    fireEvent.pointerDown(handle(1));
+    fireEvent.pointerDown(rows[1], { clientY: 30 });
     fireEvent.pointerMove(rows[0], { clientY: topHalf(0) });
     expect(rows[0].getAttribute("data-drop-edge")).toBe("top");
     fireEvent.pointerMove(rows[2], { clientY: topHalf(40) });
@@ -898,10 +912,10 @@ describe("TaskList pointer reorder", () => {
     setItems(3);
     render(<TaskList />);
 
-    const rows = bodyRows();
+    const rows = itemRows();
     stubRect(rows[1], 20);
 
-    fireEvent.pointerDown(handle(0));
+    fireEvent.pointerDown(rows[0]);
     // Bottom half of interior row 1 -> gap = 1 + 1 = 2.
     fireEvent.pointerMove(rows[1], { clientY: bottomHalf(20) });
 
@@ -920,9 +934,9 @@ describe("TaskList pointer reorder", () => {
     setItems(3);
     render(<TaskList />);
 
-    const rows = bodyRows();
+    const rows = itemRows();
     stubRect(rows[2], 40);
-    fireEvent.pointerDown(handle(0));
+    fireEvent.pointerDown(rows[0]);
     fireEvent.pointerMove(rows[2], { clientY: topHalf(40) });
 
     // Verify drag is active before cancelling.
@@ -932,7 +946,7 @@ describe("TaskList pointer reorder", () => {
     // Simulate an OS-level pointer cancel (bubbles up to window).
     fireEvent.pointerCancel(document.body);
 
-    const after = bodyRows();
+    const after = itemRows();
     // Both dragging and drop-edge flags must be cleared after cancel.
     expect(after[0].getAttribute("data-dragging")).toBeNull();
     expect(after[2].getAttribute("data-drop-edge")).toBeNull();
@@ -949,10 +963,10 @@ describe("TaskList pointer reorder", () => {
     });
     render(<TaskList />);
 
-    const rows = bodyRows();
+    const rows = itemRows();
     stubRect(rows[2], 40);
     // Drag a row that belongs to the selection; drop after the last row (gap=3).
-    fireEvent.pointerDown(handle(0));
+    fireEvent.pointerDown(rows[0]);
     fireEvent.pointerMove(rows[2], { clientY: bottomHalf(40) });
     fireEvent.pointerUp(rows[2], { clientY: bottomHalf(40) });
 
@@ -972,10 +986,10 @@ describe("TaskList pointer reorder", () => {
     });
     render(<TaskList />);
 
-    const rows = bodyRows();
+    const rows = itemRows();
     stubRect(rows[0], 0);
     // Drag a NON-selected row -> single-row behavior, selection untouched.
-    fireEvent.pointerDown(handle(2));
+    fireEvent.pointerDown(rows[2], { clientY: 50 });
     fireEvent.pointerMove(rows[0], { clientY: topHalf(0) });
     fireEvent.pointerUp(rows[0], { clientY: topHalf(0) });
 
@@ -1346,13 +1360,12 @@ describe("TaskList reorder slide", () => {
 
   it("animates the moved rows with a translateY slide on reorder", async () => {
     // jsdom has no layout, so stand in distinct tops keyed by data-row-index.
-    vi.spyOn(
-      HTMLTableRowElement.prototype,
-      "getBoundingClientRect",
-    ).mockImplementation(function (this: HTMLElement) {
-      const i = Number(this.dataset.rowIndex ?? 0);
-      return { top: i * 20, height: 20 } as DOMRect;
-    });
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        const i = Number(this.dataset.rowIndex ?? 0);
+        return { top: i * 20, height: 20 } as DOMRect;
+      },
+    );
     const animate = installAnimateMock();
 
     installReorderingStore(3);
@@ -1405,7 +1418,9 @@ describe("TaskList reorder feedback", () => {
     });
 
     // archive1.rar (was row 0) is now at row 1 and flagged just-moved.
-    const movedRow = screen.getByText("archive1.rar").closest("tr");
+    const movedRow = screen
+      .getByText("archive1.rar")
+      .closest("[data-row-index]");
     expect(movedRow?.getAttribute("data-just-moved")).toBe("true");
 
     act(() => {
@@ -1445,7 +1460,9 @@ describe("TaskList reorder feedback", () => {
         screen.getByTestId("reorder-live").textContent?.replace(/\u200B/g, ""),
       ).toBe("Moved archive1.rar to position 2"),
     );
-    const movedRow = screen.getByText("archive1.rar").closest("tr");
+    const movedRow = screen
+      .getByText("archive1.rar")
+      .closest("[data-row-index]");
     expect(movedRow?.getAttribute("data-just-moved")).toBe("true");
     expect(animate).not.toHaveBeenCalled();
   });
@@ -1482,14 +1499,14 @@ describe("TaskList focused row visibility", () => {
     return scroller as unknown as HTMLElement;
   }
 
-  // Prescribe a uniform row grid on the rendered rows. React reuses these <tr>
+  // Prescribe a uniform row grid on the rendered rows. React reuses these row
   // nodes across a reorder (index keys, unchanged count), so the stubs survive.
   function stubRowGrid(rowHeight: number): void {
     document
-      .querySelectorAll<HTMLElement>("tr[data-row-index]")
-      .forEach((tr) => {
-        const top = Number(tr.dataset.rowIndex) * rowHeight;
-        tr.getBoundingClientRect = () =>
+      .querySelectorAll<HTMLElement>("[data-row-index]")
+      .forEach((row) => {
+        const top = Number(row.dataset.rowIndex) * rowHeight;
+        row.getBoundingClientRect = () =>
           ({
             top,
             bottom: top + rowHeight,
@@ -1558,11 +1575,6 @@ describe("TaskList focused row visibility", () => {
     });
   }
 
-  // The item rows (the first <tr> is the header).
-  function itemRows() {
-    return screen.getAllByRole("row").slice(1) as HTMLTableRowElement[];
-  }
-
   it("scrolls the work area when the selection alone moves off screen", () => {
     seedRows();
 
@@ -1604,7 +1616,7 @@ describe("TaskList focused row visibility", () => {
     const rows = itemRows();
     // Drag row 0 down onto the bottom half of row 9 (360..400) — deep inside the
     // bottom edge zone, i.e. the normal end of any long downward drag.
-    fireEvent.pointerDown(screen.getByTestId("reorder-handle-0"));
+    fireEvent.pointerDown(rows[0]);
     fireEvent.pointerMove(rows[9], { clientY: 396 });
     // Baseline taken after the last move so any edge auto-scroll already applied
     // is excluded; only the drop's own effect is under test.
@@ -1640,7 +1652,7 @@ describe("TaskList focused row visibility", () => {
     stubRowGrid(40);
 
     const rows = itemRows();
-    fireEvent.pointerDown(screen.getByTestId("reorder-handle-0"));
+    fireEvent.pointerDown(rows[0]);
     fireEvent.pointerMove(rows[9], { clientY: 396 });
     const beforeDrop = scroller.scrollTop;
     await act(async () => {

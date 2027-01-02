@@ -333,10 +333,15 @@ export function useReorderRow(index: number): ReorderRow {
     },
     rowProps: {
       onPointerDown: (event) => {
-        // The grip starts its own immediate drag, and the action buttons must
-        // stay clickable; exclude both so a row-body press never double-fires.
+        // The grip starts its own immediate drag. Leave other controls to
+        // handle their own clicks and resize gestures.
         const target = event.target as HTMLElement;
-        if (target.closest("button, a, input, [data-reorder-handle]")) return;
+        if (
+          target.closest(
+            'button, a, input, [data-reorder-handle], [role="separator"]',
+          )
+        )
+          return;
         startDeferred(index, event);
       },
       onPointerMove: (event) => pointerMoveOnRow(index, event),
