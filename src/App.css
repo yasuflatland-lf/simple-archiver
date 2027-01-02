@@ -46,9 +46,7 @@
   --color-brand-hover: var(--brand-hover);
   --color-heading: var(--heading);
   --color-status-success-foreground: var(--status-success-foreground);
-  --color-status-success-subtle: var(--status-success-subtle);
   --color-status-warning-foreground: var(--status-warning-foreground);
-  --color-status-warning-subtle: var(--status-warning-subtle);
   --color-status-danger-foreground: var(--status-danger-foreground);
   --color-status-danger-subtle: var(--status-danger-subtle);
   --color-category-folder-foreground: var(--category-folder-foreground);
@@ -97,16 +95,6 @@
     --status-success-foreground: #1a7f37;
     --status-warning-foreground: #b45309;
     --status-danger-foreground: #d93036;
-    --status-success-subtle: color-mix(
-      in srgb,
-      var(--status-success-foreground) 10%,
-      var(--surface-canvas)
-    );
-    --status-warning-subtle: color-mix(
-      in srgb,
-      var(--status-warning-foreground) 10%,
-      var(--surface-canvas)
-    );
     --status-danger-subtle: color-mix(
       in srgb,
       var(--status-danger-foreground) 10%,
@@ -135,16 +123,6 @@
     --status-success-foreground: #27a644;
     --status-warning-foreground: #f59e0b;
     --status-danger-foreground: #e5484d;
-    --status-success-subtle: color-mix(
-      in srgb,
-      var(--status-success-foreground) 15%,
-      var(--surface-canvas)
-    );
-    --status-warning-subtle: color-mix(
-      in srgb,
-      var(--status-warning-foreground) 15%,
-      var(--surface-canvas)
-    );
     --status-danger-subtle: color-mix(
       in srgb,
       var(--status-danger-foreground) 15%,
