@@ -7,18 +7,12 @@ import {
 
 describe("requiresOverwriteConfirm", () => {
   it.each([
-    ["folder", "autoRename", false],
-    ["folder", "skip", false],
-    ["folder", "overwrite", true],
-    ["zip", "autoRename", false],
-    ["zip", "skip", false],
-    ["zip", "overwrite", false],
-  ] as const)(
-    "returns the expected result for %s + %s",
-    (mode, policy, expected) => {
-      expect(requiresOverwriteConfirm(mode, policy)).toBe(expected);
-    },
-  );
+    ["overwrite", true],
+    ["autoRename", false],
+    ["skip", false],
+  ] as const)("returns the expected result for %s", (policy, expected) => {
+    expect(requiresOverwriteConfirm(policy)).toBe(expected);
+  });
 });
 
 describe("conflictPolicyCopy", () => {

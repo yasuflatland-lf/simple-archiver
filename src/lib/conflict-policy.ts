@@ -1,13 +1,9 @@
 import type { ConflictPolicy } from "@/bindings/ConflictPolicy";
 import type { OutputMode } from "@/bindings/OutputMode";
 
-// Overwrite in Folder mode is destructive (it removes existing folders before
-// extracting), so it must be confirmed before the job starts.
-export function requiresOverwriteConfirm(
-  mode: OutputMode,
-  policy: ConflictPolicy,
-): boolean {
-  return mode === "folder" && policy === "overwrite";
+// Overwrite removes existing folders or ZIP files before writing new output.
+export function requiresOverwriteConfirm(policy: ConflictPolicy): boolean {
+  return policy === "overwrite";
 }
 
 interface ConflictPolicyCopy {
