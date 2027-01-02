@@ -1,8 +1,7 @@
 import { FolderOpen, Undo2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { messageFromReason } from "@/lib/errors";
-import { openPath } from "@/lib/reveal";
+import { openDirectory } from "@/store/job-actions";
 import { useJobStore } from "@/store/jobStore";
 
 /**
@@ -27,21 +26,14 @@ export function LastBatchChip() {
   // Pluralize the noun so "1 item" reads naturally next to "3 items".
   const itemLabel = count === 1 ? "item" : "items";
 
-  // Surface an Open failure through the shared store error path rather than
-  // swallowing it, mirroring the Ledger's handlers.
-  async function openDestination() {
-    if (outputDir === null) return;
-    try {
-      await openPath(outputDir);
-    } catch (reason) {
-      useJobStore.setState({ error: messageFromReason(reason) });
-    }
+  function openDestination() {
+    return openDirectory(outputDir);
   }
 
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-muted/40 px-4 py-2 text-sm">
-      <span className="min-w-0 truncate text-muted-foreground">
-        <span className="font-medium text-foreground">
+    <div className="flex h-8 shrink-0 items-center justify-between gap-3 border-b border-line-subtle px-4 text-xs text-ink-muted">
+      <span className="min-w-0 truncate">
+        <span>
           Last: {count} {itemLabel}
         </span>
         <span aria-hidden="true" className="px-1.5">

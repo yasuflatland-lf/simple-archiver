@@ -3,10 +3,8 @@
  * from draft state. The backend still owns the real validation; this is only
  * the UI's pre-run readiness gate.
  *
- * Owning the state machine here keeps the readiness chip and the
- * disabled-Run reason — both rendered by RunControls — from drifting apart:
- * both read the same `Readiness` value and map it to their own presentation.
- * The ordered checks are encoded once, in `readinessFor`.
+ * The toolbar hint and the Run tooltip use the same readiness value so
+ * they explain the same blocker when several prerequisites are missing.
  */
 
 import type { OutputMode } from "@/bindings/OutputMode";
@@ -54,4 +52,16 @@ const RUN_UNAVAILABLE_REASON: Record<Readiness, string> = {
 
 export function runUnavailableReason(readiness: Readiness): string {
   return RUN_UNAVAILABLE_REASON[readiness];
+}
+
+const READINESS_HINT: Record<Readiness, string> = {
+  "add-files": "Add files",
+  "choose-destination": "Choose a destination",
+  "set-naming-template": "Set a name template",
+  ready: "",
+};
+
+/** Short visible hint shown beside Run. Empty string when ready. */
+export function readinessHint(readiness: Readiness): string {
+  return READINESS_HINT[readiness];
 }
