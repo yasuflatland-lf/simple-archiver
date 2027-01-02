@@ -74,7 +74,7 @@ describe("App", () => {
     // App renders NamingRuleForm, whose mount effect calls the store's
     // setNamingRule after a debounce. The real action awaits the mocked
     // archive.setNamingRule (which returns undefined here) and would then
-    // set draft: undefined, crashing TaskList/RunControls. On fast runners the
+    // set draft: undefined, crashing TaskList/CanvasToolbar. On fast runners the
     // test finishes and unmounts before the debounce fires; on slow ones it
     // fires mid-test. Replace the action with a no-op spy so the debounce can
     // never mutate the draft, mirroring NamingRuleForm.test.tsx.
@@ -89,12 +89,11 @@ describe("App", () => {
 
     // Header removed — the product title is no longer rendered anywhere.
     expect(screen.queryByText("simple-archiver")).toBeNull();
-    // Toolbar — add-source fallback + setup controls. The empty-state CTA also
-    // renders AddSourceButtons, so "Add files" appears in both the toolbar and
-    // the main region; assert at least one is present.
+    expect(screen.getByRole("button", { name: "Add" })).toBeTruthy();
     expect(
-      screen.getAllByRole("button", { name: /add files/i }).length,
-    ).toBeGreaterThan(0);
+      screen.getByRole("button", { name: "Add files or folders" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("contentinfo")).toBeNull();
     expect(screen.getByText("Name")).toBeDefined();
     // The OUTPUT rail now leads with the ResultPreview card instead of a
     // standalone Destination row. On first mount (no destination) it shows the

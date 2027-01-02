@@ -1,19 +1,15 @@
-import { Check, Copy, Delete, FolderOpen } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import type { ProgressEvent } from "@/bindings/ProgressEvent";
 import type { TaskResultDto } from "@/bindings/TaskResultDto";
-import {
-  TONE_BADGE_CLASS,
-  TONE_FILL_CLASS,
-  TONE_TEXT_CLASS,
-} from "@/components/status-tone";
+import { TONE_BADGE_CLASS, TONE_TEXT_CLASS } from "@/components/status-tone";
 import { Button } from "@/components/ui/button";
 import { formatBytes } from "@/lib/format";
 import { basename } from "@/lib/path";
 import { copyText } from "@/lib/reveal";
 import { statusVisual, type TaskOutcome } from "@/lib/status";
-import { openDirectory, runOrReportError } from "@/store/job-actions";
+import { runOrReportError } from "@/store/job-actions";
 import { useJobStore } from "@/store/jobStore";
 
 // How long the "Copied" popup stays before it fades out and is removed. Mirrors
@@ -80,8 +76,6 @@ function LedgerRow({
 }: LedgerRowProps) {
   return (
     <tr className="border-b border-border/50 hover:bg-muted/30 transition-colors">
-      {/* Sequence number. pl-4 matches the header's px-4 inset so the row numbers
-          line up with the header instead of hugging the card edge. */}
       <td className="py-2 pl-4 pr-3 font-mono text-muted-foreground">
         {index + 1}
       </td>
@@ -160,9 +154,6 @@ export function Ledger() {
   const summary = useJobStore((s) => s.summary);
   const progress = useJobStore((s) => s.progress);
   const items = useJobStore((s) => s.draft.items);
-  const outputDir = useJobStore((s) => s.draft.outputDir);
-  const clearResults = useJobStore((s) => s.clearResults);
-
   // The task id whose row currently shows "Copied". `nonce` re-arms the dismiss
   // timer and re-announces on a repeat copy even when the same row is copied.
   const [copied, setCopied] = useState<{
@@ -179,32 +170,6 @@ export function Ledger() {
   if (summary === null) return null;
 
   const results = summary.results;
-  const succeeded = results.filter((r) => r.status === "succeeded").length;
-  const skipped = results.filter((r) => r.status === "skipped").length;
-  const cancelled = results.filter((r) => r.status === "cancelled").length;
-  const failed = results.filter((r) => r.status === "failed").length;
-
-  // Header subline: per-outcome counts, omitting zero categories.
-  const sublineParts: string[] = [];
-  if (succeeded) sublineParts.push(`${succeeded} succeeded`);
-  if (skipped) {
-    sublineParts.push(
-      `${skipped} ${statusVisual("skipped").label.toLowerCase()}`,
-    );
-  }
-  if (cancelled) sublineParts.push(`${cancelled} cancelled`);
-  if (failed) sublineParts.push(`${failed} failed`);
-  const subline = sublineParts.join(" · ");
-
-  // Keep the visual order stable and omit empty outcomes.
-  const segments = (
-    [
-      { key: "succeeded", n: succeeded },
-      { key: "skipped", n: skipped },
-      { key: "cancelled", n: cancelled },
-      { key: "failed", n: failed },
-    ] as const
-  ).filter((s) => s.n > 0);
 
   // Preserve each row's original job-order number before grouping reorders them.
   const entries = results.map((result, index) => ({ result, index }));
@@ -229,61 +194,6 @@ export function Ledger() {
         aria-label="Run summary"
         className="flex flex-col rounded-md border border-border bg-card text-sm"
       >
-        {/* Sticky header: batch summary + the whole-job actions. Open folder is
-            the primary next action; Clear is the quieter outline dismiss. */}
-        <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-t-md border-b border-border bg-card px-4 py-3">
-          <div>
-            <div className="font-semibold text-foreground">
-              {results.length} archives
-            </div>
-            {subline !== "" && (
-              <div className="text-xs text-muted-foreground">{subline}</div>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            {/* Guarded on outputDir so it never opens a null path. */}
-            {outputDir !== null && (
-              <Button
-                variant="default"
-                size="sm"
-                aria-label="Open folder"
-                onClick={() => openDirectory(outputDir)}
-              >
-                <FolderOpen aria-hidden="true" />
-                Open folder
-              </Button>
-            )}
-
-            {/* Clear folds the Ledger back to the drop zone and pins the residual
-              chip; it never deletes files on disk. The chip's Undo is the undo
-              affordance, so there is no confirm dialog. */}
-            <Button
-              variant="outline"
-              size="sm"
-              aria-label="Clear results"
-              onClick={() => runOrReportError(() => clearResults())}
-            >
-              <Delete aria-hidden="true" />
-              Clear
-            </Button>
-          </div>
-        </div>
-
-        {/* Proportion bar (decorative; counts are read out via the subline). */}
-        <div
-          aria-hidden="true"
-          className="ledger-segment-bar flex h-1.5 overflow-hidden"
-        >
-          {segments.map((s) => (
-            <div
-              key={s.key}
-              className={TONE_FILL_CLASS[statusVisual(s.key).tone]}
-              style={{ flexGrow: s.n }}
-            />
-          ))}
-        </div>
-
         {/* Grouped rows: one tbody per non-empty outcome, failures first. */}
         <table className="w-full text-left">
           {groups.map((group) => {
