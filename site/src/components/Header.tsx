@@ -1,27 +1,48 @@
-import { RELEASES_URL } from "@/config";
-import { useScrollHeader } from "@/hooks/useScrollHeader";
+import { useLanguage } from "@/language";
 
-// Fixed site header with anchor navigation and scroll-driven visibility.
+import { Brand, DownloadIcon, GitHubLink } from "./Links";
+
 export function Header() {
-  const headerClassName = useScrollHeader();
-
+  const { lang, setLang } = useLanguage();
+  const ja = lang === "ja";
   return (
-    <header
-      aria-label="Site header"
-      className={headerClassName}
-      id="site-header"
-    >
-      <a className="logo" href="#top">
-        Simple Archiver
-      </a>
-      <nav aria-label="Primary navigation" className="nav">
-        <a href="#overview">Overview</a>
-        <a href="#workflow">Workflow</a>
-        <a href="#install">Install</a>
+    <header>
+      <nav
+        className="fluid-nav"
+        aria-label={ja ? "メインナビゲーション" : "Main navigation"}
+      >
+        <Brand />
+        <div className="sections">
+          <a href="#overview">{ja ? "概要" : "Overview"}</a>
+          <a href="#workflow">{ja ? "使い方" : "How it works"}</a>
+          <a href="#install">{ja ? "インストール" : "Install"}</a>
+        </div>
+        <div className="tools">
+          <fieldset className="langs" aria-label={ja ? "表示言語" : "Language"}>
+            <button
+              type="button"
+              lang="ja"
+              aria-pressed={ja}
+              onClick={() => setLang("ja")}
+            >
+              日本語
+            </button>
+            <button
+              type="button"
+              lang="en"
+              aria-pressed={!ja}
+              onClick={() => setLang("en")}
+            >
+              EN
+            </button>
+          </fieldset>
+          <a href="#install" className="download-link nav-download">
+            <DownloadIcon />
+            <span>{ja ? "ダウンロード" : "Download"}</span>
+          </a>
+          <GitHubLink />
+        </div>
       </nav>
-      <div className="header-end">
-        <a href={RELEASES_URL}>Download</a>
-      </div>
     </header>
   );
 }

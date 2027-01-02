@@ -1,0 +1,225 @@
+header {
+  border-bottom: 1px solid var(--line);
+}
+.fluid-nav,
+.brand,
+.tools,
+.sections,
+.langs,
+.download-link,
+.installers,
+footer {
+  display: flex;
+  align-items: center;
+}
+.fluid-nav {
+  width: 100%;
+  padding-inline: clamp(16px, 3.82vw, 55px);
+  height: 72px;
+  justify-content: space-between;
+  white-space: nowrap;
+  color: #a9acb3;
+  font-size: 14px;
+  font-weight: 510;
+}
+.brand {
+  color: #f7f7f4;
+  gap: 8px;
+  letter-spacing: -0.036em;
+  font-size: 18px;
+  font-weight: 600;
+}
+.brand .mark {
+  width: 22px;
+}
+.sections {
+  margin-inline: clamp(21px, 3.82vw, 55px) auto;
+  gap: clamp(21px, 2.36vw, 34px);
+}
+.tools {
+  gap: clamp(8px, 1.46vw, 21px);
+}
+.langs {
+  font-size: 13px;
+  gap: 3px;
+}
+.langs button {
+  color: #93969f;
+  padding: 8px 5px;
+}
+.langs button + button::before {
+  content: "";
+  position: absolute;
+  height: 12px;
+  border-left: 1px solid #ffffff2e;
+  transform: translate(-7px, 4px);
+}
+.langs button[aria-pressed="true"],
+.langs button:hover {
+  color: white;
+}
+.github {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 40px;
+  margin: 0 -7px;
+  color: #d0d1d6;
+}
+.github svg {
+  width: 21px;
+  height: 21px;
+}
+.download-link {
+  justify-content: center;
+  gap: 8px;
+  background: #e9e9eb;
+  color: #101113;
+  border: 1px solid #ffffff22;
+  border-radius: 8px;
+  height: 40px;
+  padding-inline: 16px;
+  font-size: 15px;
+  font-weight: 510;
+  white-space: nowrap;
+}
+.download-link:hover {
+  background: #dddfe2;
+  color: black;
+}
+.nav-download {
+  height: 32px;
+  font-size: 13px;
+  padding-inline: 13px;
+  border-radius: 7px;
+}
+.nav-download svg {
+  display: none;
+}
+.download {
+  padding: clamp(89px, 10vw, 144px) 0;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  text-wrap: balance;
+}
+.download h2 {
+  font-size: 32px;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+}
+.download p {
+  max-width: 630px;
+  margin: 13px auto 0;
+  color: #a1a6b0;
+}
+.download .warning {
+  font-size: 14px;
+}
+.installers {
+  justify-content: center;
+  gap: 13px;
+  margin: 34px 0;
+  flex-wrap: wrap;
+}
+footer {
+  border-top: 1px solid var(--line);
+  padding: 34px 0;
+  flex-wrap: wrap;
+  row-gap: 34px;
+  justify-content: space-between;
+  color: #adb2bc;
+  font-size: 14px;
+}
+footer small {
+  flex-basis: 100%;
+  text-align: center;
+  color: #999fa9;
+  font-size: 13px;
+}
+@media (max-width: 940px) {
+  .sections {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .fluid-nav {
+    height: 64px;
+  }
+  .brand {
+    font-size: 16px;
+  }
+  .tools {
+    gap: clamp(8px, 3vw, 13px);
+  }
+  .langs {
+    font-size: 12px;
+  }
+  .langs button {
+    padding: 10px 5px;
+  }
+  .download {
+    padding: 55px 0;
+  }
+  .download h2 {
+    font-size: 22px;
+    line-height: 1.4;
+  }
+  .download p {
+    font-size: 14px;
+  }
+  .download .download-link {
+    font-size: 12px;
+    padding-inline: 10px;
+  }
+  .installers {
+    gap: 8px;
+    margin: 21px 0;
+  }
+  footer {
+    font-size: 12px;
+    padding: 21px 0;
+    row-gap: 21px;
+  }
+  footer small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 450px) {
+  .nav-download {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+  }
+  .nav-download svg {
+    display: block;
+    width: 17px;
+    height: 17px;
+  }
+  .nav-download span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 370px) {
+  .brand {
+    font-size: 14px;
+    gap: 5px;
+  }
+  .brand .mark {
+    width: 18px;
+  }
+}
+@media (max-width: 360px) {
+  .fluid-nav {
+    padding-inline: 13px;
+  }
+  .langs button {
+    padding-inline: 3px;
+  }
+  .tools {
+    gap: 10px;
+  }
+}
