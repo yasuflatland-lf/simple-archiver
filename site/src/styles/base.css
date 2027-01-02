@@ -1,0 +1,103 @@
+@font-face {
+  font-family: "Inter Variable";
+  src: url("../assets/fonts/InterVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+html {
+  color-scheme: dark;
+  background: #08090a;
+  color: #f7f8f8;
+  scroll-behavior: smooth;
+  scroll-padding-top: 40px;
+  --line: #ffffff16;
+  --columns: minmax(0, 1fr) minmax(0, 1.618fr);
+  --column-gap: clamp(34px, 4vw, 55px);
+}
+body {
+  font-family:
+    "Inter Variable", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  line-height: 1.5;
+  font-feature-settings: "cv01", "ss03";
+  -webkit-font-smoothing: antialiased;
+}
+a,
+button {
+  cursor: pointer;
+  transition:
+    color 0.16s,
+    background-color 0.16s;
+}
+a:hover,
+button:hover {
+  color: white;
+}
+:focus-visible {
+  outline: 2px solid #828fff;
+  outline-offset: 4px;
+}
+svg {
+  flex: none;
+}
+h1,
+h2,
+h3 {
+  font-weight: 590;
+}
+:lang(ja) p {
+  line-height: 1.8;
+  line-break: strict;
+  word-break: auto-phrase;
+}
+.wrap {
+  width: min(1280px, 89%);
+  margin-inline: auto;
+}
+.actual {
+  width: 100%;
+  height: auto;
+  display: block;
+  border: 1px solid #ffffff24;
+  border-radius: 13px;
+  background: #121212;
+}
+@media (max-width: 1120px) {
+  .wrap {
+    width: 91%;
+  }
+}
+@media (max-width: 940px) {
+  .wrap {
+    width: calc(100% - 68px);
+  }
+}
+@media (max-width: 640px) {
+  .wrap {
+    width: calc(100% - 48px);
+  }
+  .actual {
+    border-radius: 8px;
+  }
+}
+@media (max-width: 370px) {
+  .wrap {
+    width: calc(100% - 34px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  a,
+  button {
+    transition: none;
+  }
+}
+
+.mark {
+  display: block;
+  flex: none;
+  aspect-ratio: 1;
+  background-color: #f7f7f4;
+  mask: url("../assets/mark.svg") center / contain no-repeat;
+}
