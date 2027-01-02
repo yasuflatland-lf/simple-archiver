@@ -307,6 +307,20 @@ it("opens overwrite confirmation and ignores a second Meta+Enter", () => {
   expect(useJobStore.getState().runJob).not.toHaveBeenCalled();
 });
 
+it("cancels ZIP overwrite confirmation without starting the job", () => {
+  useJobStore.setState((s) => ({
+    draft: { ...s.draft, outputMode: "zip", conflictPolicy: "overwrite" },
+  }));
+  render(<CanvasToolbar />);
+  fireEvent.click(button("Run"));
+  expect(
+    screen.getByRole("dialog", { name: "Overwrite existing ZIP files?" }),
+  ).toBeTruthy();
+  fireEvent.click(button("Cancel"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(useJobStore.getState().runJob).not.toHaveBeenCalled();
+});
+
 it("requires confirmation to overwrite folders", () => {
   useJobStore.setState((s) => ({
     draft: { ...s.draft, outputMode: "folder", conflictPolicy: "overwrite" },
