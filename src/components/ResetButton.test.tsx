@@ -254,7 +254,7 @@ describe("ResetButton – affordance", () => {
 
   // Soft-fill (secondary) gives the button visible mass so it reads as a button,
   // while staying chromatically quiet so it does not compete with the brand Run.
-  it("uses the secondary soft-fill variant", () => {
+  it("uses the secondary variant", () => {
     useJobStore.setState({
       draft: draftWith([ITEM]),
       running: false,
@@ -262,6 +262,6 @@ describe("ResetButton – affordance", () => {
     });
     render(<ResetButton />);
     const btn = screen.getByRole("button", { name: /^clear$/i });
-    expect(btn.className).toContain("bg-secondary");
+    expect(btn.getAttribute("data-variant")).toBe("secondary");
   });
 });

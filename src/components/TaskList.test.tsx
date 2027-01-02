@@ -702,7 +702,7 @@ describe("TaskList pointer reorder", () => {
     expect(rows[1].getAttribute("data-drop-edge")).toBeNull();
   });
 
-  it("applies the lifted grab class to the row being dragged", () => {
+  it("marks only the picked-up row as dragging", () => {
     setItems(3);
     render(<TaskList />);
 
@@ -710,8 +710,9 @@ describe("TaskList pointer reorder", () => {
     // Pressing the grip arms the drag immediately, so the row is "picked up".
     fireEvent.pointerDown(handle(0));
 
-    expect(rows[0].className).toContain("row-dragging");
-    expect(rows[1].className).not.toContain("row-dragging");
+    expect(rows[0].getAttribute("data-dragging")).toBe("true");
+    expect(rows[1].hasAttribute("data-dragging")).toBe(false);
+    expect(rows[2].hasAttribute("data-dragging")).toBe(false);
   });
 
   it("shows a top drop-line on an interior row hovered at its upper half", () => {
@@ -841,8 +842,6 @@ describe("TaskList pointer reorder", () => {
     expect(reorder).not.toHaveBeenCalled();
   });
 
-  // Task-3 regression: aria-roledescription, grab cursor, and conditional touch-none.
-
   it("marks every body row with aria-roledescription='draggable item'", () => {
     setItems(3);
     render(<TaskList />);
@@ -853,35 +852,37 @@ describe("TaskList pointer reorder", () => {
     }
   });
 
-  it("applies cursor-grab at rest and never touch-none before a drag starts", () => {
+  it("offers an enabled grip on every idle row without marking a drag", () => {
     setItems(3);
     render(<TaskList />);
 
     const rows = bodyRows();
-    for (const row of rows) {
-      // cursor-grab must be present at rest (dnd.enabled=true, no active drag).
-      expect(row.className).toContain("cursor-grab");
-      // touch-none must NOT appear at rest — it must only be applied mid-drag.
-      expect(row.className).not.toContain("touch-none");
-    }
+    expect(rows).toHaveLength(3);
+    rows.forEach((row, index) => {
+      expect(handle(index).hasAttribute("data-disabled")).toBe(false);
+      expect(row.hasAttribute("data-dragging")).toBe(false);
+      expect(row.hasAttribute("data-drop-edge")).toBe(false);
+    });
   });
 
-  it("applies cursor-grabbing, touch-none, and select-none on all rows while a drag is active", () => {
+  it("keeps the drag source distinct as the drop target changes", () => {
     setItems(3);
     render(<TaskList />);
 
-    // Start a drag from the grip of row 0 to arm isDraggingAny on every row.
-    fireEvent.pointerDown(handle(0));
-
     const rows = bodyRows();
-    for (const row of rows) {
-      // Mid-drag: cursor switches to grabbing.
-      expect(row.className).toContain("cursor-grabbing");
-      // touch-none suppresses touch-scroll only while dragging.
-      expect(row.className).toContain("touch-none");
-      // select-none prevents text selection mid-drag.
-      expect(row.className).toContain("select-none");
-    }
+    stubRect(rows[0], 0);
+    stubRect(rows[2], 40);
+    fireEvent.pointerDown(handle(1));
+    fireEvent.pointerMove(rows[0], { clientY: topHalf(0) });
+    expect(rows[0].getAttribute("data-drop-edge")).toBe("top");
+    fireEvent.pointerMove(rows[2], { clientY: topHalf(40) });
+    expect(rows[0].hasAttribute("data-drop-edge")).toBe(false);
+    expect(rows[2].getAttribute("data-drop-edge")).toBe("top");
+    expect(rows.map((row) => row.getAttribute("data-dragging"))).toEqual([
+      null,
+      "true",
+      null,
+    ]);
   });
 
   // Task-4 regression: interior bottom-half coalesces to next row's top edge

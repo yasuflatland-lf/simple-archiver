@@ -11,34 +11,32 @@ import {
 } from "./status";
 
 describe("statusVisual", () => {
-  it("maps succeeded to the unified 'Succeeded' label and the success tokens", () => {
+  it("maps succeeded to the unified 'Succeeded' label and the success tone", () => {
     const v = statusVisual("succeeded");
     expect(v.label).toBe("Succeeded");
     expect(v.icon).toBe("✓");
-    expect(v.className).toContain("bg-status-success-subtle");
-    expect(v.className).toContain("text-status-success-foreground");
+    expect(v.tone).toBe("success");
   });
 
-  it("maps cancelled to 'Cancelled' and the warning tokens", () => {
+  it("maps cancelled to 'Cancelled' and the warning tone", () => {
     const v = statusVisual("cancelled");
     expect(v.label).toBe("Cancelled");
     expect(v.icon).toBe("⚠");
-    expect(v.className).toContain("bg-status-warning-subtle");
-    expect(v.className).toContain("text-status-warning-foreground");
+    expect(v.tone).toBe("warning");
   });
 
-  it("maps skipped to 'No change' with a non-empty icon", () => {
+  it("maps skipped to 'No change' and the warning tone", () => {
     const v = statusVisual("skipped");
     expect(v.label).toBe("No change");
-    expect(v.icon).not.toBe("");
+    expect(v.icon).toBe("—");
+    expect(v.tone).toBe("warning");
   });
 
-  it("maps failed to 'Failed' and the danger tokens", () => {
+  it("maps failed to 'Failed' and the danger tone", () => {
     const v = statusVisual("failed");
     expect(v.label).toBe("Failed");
     expect(v.icon).toBe("✗");
-    expect(v.className).toContain("bg-status-danger-subtle");
-    expect(v.className).toContain("text-status-danger-foreground");
+    expect(v.tone).toBe("danger");
   });
 });
 
