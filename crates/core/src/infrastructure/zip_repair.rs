@@ -282,9 +282,9 @@ pub(crate) fn zip_with_oversized_extra_field(name: &str, bytes: &[u8]) -> tempfi
     use zip::write::{ExtendedFileOptions, FileOptions};
     use zip::ZipWriter;
 
-    let mut options: FileOptions<'static, ExtendedFileOptions> = FileOptions::default();
+    let mut options: FileOptions<'static, 'static, ExtendedFileOptions> = FileOptions::default();
     options
-        .add_extra_data(
+        .add_extra_field(
             BROKEN_SUBFIELD_ID,
             &vec![0u8; BROKEN_SUBFIELD_PRESENT as usize][..],
             false,

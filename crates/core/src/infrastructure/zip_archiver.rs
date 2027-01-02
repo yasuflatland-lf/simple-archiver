@@ -371,7 +371,7 @@ mod tests {
             let mut entry = archive.by_index(i).unwrap();
             let mut body = Vec::new();
             entry.read_to_end(&mut body).unwrap();
-            names.push(entry.name().to_string());
+            names.push(entry.name().unwrap().to_string());
         }
         names.sort();
         names
