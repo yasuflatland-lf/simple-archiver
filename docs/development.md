@@ -97,12 +97,14 @@ This project is designed around TDD. **Write tests before implementation.**
 
 | Job | Runner | What it does |
 |---|---|---|
-| `core` | ubuntu | `cargo fmt --check`, clippy + llvm-cov nextest for `simple-archiver-core`, Codecov upload (`rust` flag) |
+| `core` | ubuntu | `cargo fmt --check`, clippy + llvm-cov nextest for `simple-archiver-core`; publishes the `coverage-rust` artifact |
 | `loom` | ubuntu | loom-clippy + loom-nextest for `simple-archiver-core` (concurrency model verification) |
 | `hygiene` | ubuntu | cargo-machete (unused deps) + cargo-modules orphan check on the core crate |
-| `frontend` | ubuntu | `pnpm fmt:check`, `pnpm lint:ci`, `pnpm knip`, `pnpm run test:coverage`, Codecov upload (`frontend` flag), `pnpm build` |
+| `frontend` | ubuntu | `pnpm fmt:check`, `pnpm lint:ci`, `pnpm knip`, `pnpm run test:coverage`, publishes the `coverage-frontend` artifact, `pnpm build` |
 | `site` | ubuntu | `pnpm fmt:check`, `pnpm lint:ci`, `pnpm knip`, `pnpm test`, `pnpm build` for the independent `site/` pnpm project; no Codecov upload |
 | `app` | macos + windows (matrix) | Windows: one nextest invocation for `simple-archiver-core` + `simple-archiver`; macOS: clippy + nextest for `simple-archiver` only; `pnpm install --frozen-lockfile`, then `pnpm tauri build --no-bundle --debug`, whose `beforeBuildCommand: pnpm build` builds the frontend; Vitest runs once in the `frontend` job (jsdom-only, with no OS-dependent behaviour) |
+| `codecov` | ubuntu | Uploads both coverage artifacts to Codecov (`rust` and `frontend` flags) over OIDC |
+| `sonar` | ubuntu | SonarQube Cloud analysis with both coverage artifacts, authenticated over OIDC |
 | `ci-ok` | ubuntu | Aggregates the results of every job above. The single required status check; fails unless every dependency reported `success` |
 
 The presentation-crate clippy + nextest steps in the `app` job were added in PR6; the Tauri toolchain (gtk/webkit headers on Linux) is unavailable on ubuntu, so those steps run only on the mac/windows runners.
@@ -117,12 +119,34 @@ The `main` ruleset (`required_status_checks`) demands exactly one context: `ci-o
 
 ## Coverage (Codecov)
 
-Coverage is reported to Codecov **informationally** — it never blocks a PR. The
-ubuntu `core` and `frontend` CI jobs upload lcov to Codecov under flags `rust`
-and `frontend` (auth via the `CODECOV_TOKEN` repository secret). The
-mac/windows `app` job runs tests but does not upload coverage. The repository must be
-activated on codecov.io for reports to appear. Coverage config lives in
-`codecov.yml`; local lcov artifacts (`lcov.info`, `coverage/`) are git-ignored.
+Coverage is reported to Codecov **informationally**: Codecov statuses never block a
+PR. The `core` and `frontend` jobs publish lcov as artifacts, and the `codecov` job
+uploads them under the flags `rust` and `frontend`. The mac/windows `app` job runs
+tests but does not upload coverage. Coverage config lives in `codecov.yml`; local
+lcov artifacts (`lcov.info`, `coverage/`) are git-ignored.
+
+## Static analysis (SonarQube Cloud)
+
+The `sonar` job analyzes the repository and imports both lcov reports. Settings live
+in `sonar-project.properties`. The job waits for the analysis to upload, not for the
+quality gate, so a red gate shows on the PR and the README badge without failing `ci-ok`.
+
+Setup on sonarcloud.io, needed once:
+
+1. Create the project `yasuflatland-lf_simple-archiver` by importing the GitHub repository.
+   A manually created project is not bound to the repository and cannot use OIDC.
+2. Turn off Automatic Analysis under the project's Administration > Analysis Method.
+3. In the organization's Administration > Organization settings > Analysis, turn on
+   "Enable secretless analysis for GitHub Actions".
+
+## CI authentication
+
+CI stores no Codecov or Sonar token. The `codecov` and `sonar` jobs authenticate with
+GitHub OIDC and are the only CI jobs granted `id-token: write`; do not grant it to a
+job that builds or tests, where dependency build scripts could request tokens.
+SonarQube Cloud trusts every workflow in the bound repository, so write access to the
+repository is the control. Fork PRs cannot request a token: the `sonar` job skips
+publishing and Codecov falls back to a tokenless upload.
 
 ## Dependency updates (Renovate)
 
