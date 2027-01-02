@@ -39,9 +39,9 @@ export function LastBatchChip() {
   }
 
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-muted/40 px-4 py-2 text-sm">
-      <span className="min-w-0 truncate text-muted-foreground">
-        <span className="font-medium text-foreground">
+    <div className="flex h-8 shrink-0 items-center justify-between gap-3 border-b border-line-subtle px-4 text-xs text-ink-muted">
+      <span className="min-w-0 truncate">
+        <span>
           Last: {count} {itemLabel}
         </span>
         <span aria-hidden="true" className="px-1.5">

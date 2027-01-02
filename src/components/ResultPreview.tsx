@@ -1,5 +1,6 @@
 import { Folder, Package } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { useChooseOutputDir } from "@/hooks/useChooseOutputDir";
 import { selectFirstPreview, useJobStore } from "@/store/jobStore";
 
@@ -26,27 +27,26 @@ export function ResultPreview() {
     return (
       <div
         data-testid="result-preview"
-        className="flex flex-col gap-2 rounded-xl border border-dashed border-border bg-muted/30 p-4"
+        className="flex flex-col gap-2 rounded-lg border border-line-subtle bg-surface-panel p-4"
       >
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Result preview
-          </span>
-          <span className="rounded-full bg-status-danger-subtle px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-status-danger-foreground">
+          <span className="text-xs text-ink-muted">Result preview</span>
+          <span className="text-xs text-status-warning-foreground">
             Required
           </span>
         </div>
         <div className="flex flex-col items-center gap-2 py-2 text-center">
-          <p className="text-sm text-muted-foreground">
+          <p className="text-ink-muted">
             Choose a destination to preview the result
           </p>
-          <button
+          <Button
+            variant="outline"
+            size="sm"
             type="button"
             onClick={() => void choose()}
-            className="rounded-md border border-border px-3 py-1 text-xs font-medium hover:bg-accent"
           >
             Choose folder…
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -55,62 +55,65 @@ export function ResultPreview() {
   return (
     <div
       data-testid="result-preview"
-      className="flex flex-col gap-2 rounded-xl border border-border bg-primary/5 p-4"
+      className="flex flex-col gap-2 rounded-lg border border-line-subtle bg-surface-panel p-4"
     >
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Result preview
-        </span>
-        <button
+        <span className="text-xs text-ink-muted">Result preview</span>
+        <Button
+          variant="outline"
+          size="sm"
           type="button"
           onClick={() => void choose()}
-          className="rounded-md border border-border px-2 py-0.5 text-xs font-medium hover:bg-accent"
         >
           Change…
-        </button>
+        </Button>
       </div>
 
       {outputMode === "folder" ? (
         <div className="flex items-center gap-2">
-          <Folder aria-hidden="true" className="size-5 text-primary" />
-          <span className="font-mono text-sm font-semibold text-foreground">
+          <Folder
+            aria-hidden="true"
+            className="size-5 shrink-0 text-ink-muted"
+          />
+          <span className="font-mono text-xs text-ink wrap-anywhere">
             {count > 0 ? `${items[0].outputStem}/` : "<archive name>/"}
           </span>
           {count > 0 ? (
-            <span className="ml-auto text-xs text-muted-foreground">
+            <span className="ml-auto shrink-0 text-xs text-ink-muted">
               {count} {count === 1 ? "archive" : "archives"}
             </span>
           ) : null}
         </div>
       ) : previewError ? (
-        <p role="alert" className="text-sm text-destructive">
+        <p
+          role="alert"
+          className="text-xs text-status-danger-foreground wrap-anywhere"
+        >
           {previewError}
         </p>
       ) : (
         // Folder mode is handled above, so the trailing else is the zip ready/loading state.
         <div className="flex items-center gap-2">
-          <Package aria-hidden="true" className="size-5 text-primary" />
+          <Package
+            aria-hidden="true"
+            className="size-5 shrink-0 text-ink-muted"
+          />
           {firstPreview ? (
-            <span className="font-mono text-sm font-semibold text-foreground">
+            <span className="font-mono text-xs text-ink wrap-anywhere">
               {firstPreview}
             </span>
           ) : (
-            <span className="text-sm text-muted-foreground">
-              Preparing preview…
-            </span>
+            <span className="text-ink-muted">Preparing preview…</span>
           )}
           {count > 0 ? (
-            <span className="ml-auto text-xs text-muted-foreground">
+            <span className="ml-auto shrink-0 text-xs text-ink-muted">
               {count} {count === 1 ? "file" : "files"}
             </span>
           ) : null}
         </div>
       )}
 
-      <p
-        className="truncate font-mono text-xs text-muted-foreground"
-        title={outputDir}
-      >
+      <p className="truncate font-mono text-xs text-ink" title={outputDir}>
         {outputDir}
       </p>
     </div>

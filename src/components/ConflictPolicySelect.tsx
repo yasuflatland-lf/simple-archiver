@@ -26,7 +26,7 @@ export function ConflictPolicySelect() {
     <div
       role="radiogroup"
       aria-label="If a folder already exists"
-      className="inline-flex overflow-hidden rounded-md border border-border"
+      className="inline-flex h-7 rounded-md border border-line-subtle bg-surface-canvas"
     >
       {OPTIONS.map((opt) => {
         const selected = opt.value === policy;
@@ -42,10 +42,10 @@ export function ConflictPolicySelect() {
             aria-checked={selected}
             onClick={() => choose(opt.value)}
             className={cn(
-              "px-2.5 py-1 text-xs font-medium",
+              "grow whitespace-nowrap px-1 text-xs first:rounded-l-md last:rounded-r-md focus-visible:focus-ring",
               selected
-                ? "bg-accent text-accent-foreground"
-                : "text-muted-foreground",
+                ? "bg-surface-selected text-ink font-ui"
+                : "text-ink-muted",
             )}
           >
             {opt.label}

@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DEFAULT_START, sanitizeStartNumber } from "@/lib/naming";
-import { cn } from "@/lib/utils";
 import { useJobStore } from "@/store/jobStore";
 
 // Wait this long after the last keystroke before pushing the start number into
@@ -63,10 +62,7 @@ export function StartNumberForm({
     <div className="flex flex-col gap-1.5">
       <Label
         htmlFor="start-number"
-        className={cn(
-          "text-xs font-medium uppercase tracking-[0.96px] text-muted-foreground",
-          hideLabel && "sr-only",
-        )}
+        className={hideLabel ? "sr-only" : undefined}
       >
         Start #
       </Label>
