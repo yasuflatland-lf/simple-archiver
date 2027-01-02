@@ -3,7 +3,7 @@ import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
 import { Install } from "@/components/Install";
 import { Overview } from "@/components/Overview";
-import { UsageMovie } from "@/components/UsageMovie";
+import { Workflow } from "@/components/Workflow";
 import { LanguageProvider } from "@/language";
 export function App() {
   return (
@@ -12,7 +12,7 @@ export function App() {
       <main>
         <Hero />
         <Overview />
-        <UsageMovie />
+        <Workflow />
         <Install />
       </main>
       <Footer />

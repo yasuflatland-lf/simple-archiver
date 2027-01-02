@@ -1,0 +1,169 @@
+#workflow {
+  border-top: 1px solid var(--line);
+  padding-top: clamp(89px, 9vw, 144px);
+}
+#workflow-title {
+  text-align: center;
+  font-size: 32px;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+}
+#workflow-title span {
+  color: #8a8f98;
+}
+.walk {
+  display: grid;
+  grid-template-columns: var(--columns);
+  gap: var(--column-gap);
+  align-items: center;
+  padding: clamp(55px, 6.18vw, 89px) 0;
+}
+.walk + .walk {
+  border-top: 1px solid var(--line);
+}
+.walk h3 {
+  margin-bottom: 13px;
+  font-size: clamp(24px, 2.1vw, 32px);
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+.walk p {
+  font-size: 16px;
+  line-height: 1.618;
+  max-width: 410px;
+  color: #aaadb6;
+  text-wrap: pretty;
+}
+.walk:lang(ja) p {
+  font-size: 15px;
+  line-height: 1.8;
+}
+.walk b {
+  color: #e0e2e8;
+  font-weight: 510;
+  white-space: nowrap;
+}
+.walk code {
+  color: #ccd0ee;
+  font:
+    0.91em ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.still {
+  background:
+    radial-gradient(ellipse at 55% 40%, #24263370, transparent 80%), #101113;
+  box-shadow: inset 0 0 0 1px #ffffff0e;
+  border-radius: 16px;
+  padding: clamp(21px, 3.4vw, 55px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+.still .actual {
+  box-shadow: 0 8px 28px #0003;
+  border-radius: 9px;
+}
+.demo-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 13px;
+  color: #d7d9e2;
+  background: #ffffff06;
+  border: 1px solid #ffffff1c;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 510;
+  line-height: 1.5;
+  margin-top: 21px;
+  min-width: 132px;
+}
+.demo-control:hover {
+  color: white;
+  background: #ffffff0f;
+}
+.demo-control svg {
+  color: #abb1ff;
+}
+#order-preview {
+  aspect-ratio: 1088/416;
+  object-fit: contain;
+}
+@media (max-width: 920px) {
+  .walk {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+  }
+  .walk p {
+    max-width: 540px;
+  }
+  .still {
+    padding: 21px;
+  }
+  #workflow-title {
+    font-size: 28px;
+  }
+}
+@media (max-width: 640px) {
+  #workflow {
+    padding-top: 55px;
+  }
+  #workflow-title {
+    font-size: clamp(19px, 5.3vw, 22px);
+    line-height: 1.4;
+  }
+  .walk {
+    gap: 21px;
+    padding: 55px 0;
+    text-align: center;
+  }
+  .walk h3 {
+    font-size: clamp(19px, 5.5vw, 22px);
+    margin-bottom: 8px;
+  }
+  .walk p,
+  .walk:lang(ja) p {
+    font-size: 14px;
+    margin-inline: auto;
+    text-wrap: balance;
+  }
+  .still {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .still .actual {
+    border-radius: 8px;
+  }
+  .demo-control {
+    margin-top: 13px;
+    min-height: 40px;
+  }
+  /* Show the 520 × 412 settings area, starting 168px down the 1640px screenshot. */
+  #run .still {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 520/412;
+    background: #0a0a0b;
+    border: 1px solid #ffffff1f;
+    border-radius: 9px;
+  }
+  #run .actual {
+    position: absolute;
+    top: calc(-168 / 412 * 100%);
+    left: 0;
+    width: calc(1640 / 520 * 100%);
+    max-width: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
