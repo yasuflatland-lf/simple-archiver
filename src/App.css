@@ -2,6 +2,7 @@
 
 @theme inline {
   --font-mono: "SF Mono", ui-monospace, Consolas, Monaco, monospace;
+  --default-transition-timing-function: cubic-bezier(0.25, 0.46, 0.45, 0.94);
   --color-surface-window: var(--surface-window);
   --color-surface-canvas: var(--surface-canvas);
   --color-surface-panel: var(--surface-panel);

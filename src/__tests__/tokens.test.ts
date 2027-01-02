@@ -48,6 +48,13 @@ describe("App.css role tokens", () => {
     }
   });
 
+  it("sets the default transition timing function to the design curve", () => {
+    const timing = css.match(
+      /--default-transition-timing-function\s*:\s*([^;]+);/,
+    )?.[1];
+    expect(timing).toBe("cubic-bezier(0.25, 0.46, 0.45, 0.94)");
+  });
+
   it("enables both Inter features", () => {
     const features = css.match(/font-feature-settings\s*:([^;]+)/)?.[1];
     expect(features).toContain('"cv01"');
