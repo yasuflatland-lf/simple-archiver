@@ -161,20 +161,19 @@ describe("useReorderAnimation single-row reorder", () => {
   });
 });
 
-// A container holding real <tr> nodes on a uniform grid whose rect reads, slide
+// A container holding real rows on a uniform grid whose rect reads, slide
 // starts, and the scroll callback all append to one log, so their relative order
 // can be asserted. Distinct tops matter: equal tops would make every FLIP delta
 // zero and no slide would start at all.
 const LOGGED_ROW_HEIGHT = 20;
 function loggingContainer(rowCount: number, log: string[]): HTMLElement {
   const container = document.createElement("div");
-  const table = document.createElement("table");
-  const tbody = document.createElement("tbody");
   for (let i = 0; i < rowCount; i++) {
-    const tr = document.createElement("tr");
-    tr.dataset.rowIndex = String(i);
+    const row = document.createElement("div");
+    row.setAttribute("role", "row");
+    row.dataset.rowIndex = String(i);
     const top = i * LOGGED_ROW_HEIGHT;
-    tr.getBoundingClientRect = () => {
+    row.getBoundingClientRect = () => {
       log.push("measure");
       return {
         top,
@@ -188,17 +187,15 @@ function loggingContainer(rowCount: number, log: string[]): HTMLElement {
         toJSON() {},
       } as DOMRect;
     };
-    tr.animate = () => {
+    row.animate = () => {
       log.push("animate");
       return {
         finished: Promise.resolve(),
         cancel: () => {},
       } as unknown as Animation;
     };
-    tbody.append(tr);
+    container.append(row);
   }
-  table.append(tbody);
-  container.append(table);
   return container;
 }
 

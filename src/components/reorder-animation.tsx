@@ -92,8 +92,8 @@ interface PendingFlip {
 }
 
 /**
- * useReorderAnimation owns the FLIP slide for the queue table. `containerRef`
- * must point at the element wrapping the rows (the <table>); rows expose
+ * useReorderAnimation owns the FLIP slide for the queue grid. `containerRef`
+ * must point at the element wrapping the rows; rows expose
  * `data-row-index` so their tops can be measured. Returns `animatedReorder`,
  * which both reorder paths route through.
  */
@@ -135,7 +135,7 @@ export function useReorderAnimation(
     const tops: number[] = [];
     if (!container) return tops;
     container
-      .querySelectorAll<HTMLElement>("tr[data-row-index]")
+      .querySelectorAll<HTMLElement>("[data-row-index]")
       .forEach((el) => {
         tops[Number(el.dataset.rowIndex)] = el.getBoundingClientRect().top;
       });
@@ -169,7 +169,7 @@ export function useReorderAnimation(
     const afterTops: number[] = [];
     const elByIndex: HTMLElement[] = [];
     container
-      .querySelectorAll<HTMLElement>("tr[data-row-index]")
+      .querySelectorAll<HTMLElement>("[data-row-index]")
       .forEach((el) => {
         const i = Number(el.dataset.rowIndex);
         afterTops[i] = el.getBoundingClientRect().top;

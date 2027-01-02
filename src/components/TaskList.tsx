@@ -6,64 +6,61 @@ import {
   type RefObject,
 } from "react";
 
-import type { ColumnContentMeasurer } from "@/components/column-measure";
-import { domColumnMeasurer } from "@/components/column-measure";
-import { ColumnResizeHandle } from "@/components/ColumnResizeHandle";
+import { ListBoundaries } from "@/components/list/ListBoundaries";
+import {
+  type ListColumns,
+  useListColumns,
+} from "@/components/list/useListColumns";
 import {
   ReorderAnimationProvider,
   useReorderAnimation,
 } from "@/components/reorder-animation";
-import { ReorderDndProvider } from "@/components/reorder-dnd";
-import { TASK_COLUMNS } from "@/components/task-columns";
+import {
+  ReorderDndProvider,
+  useIsReorderDragging,
+} from "@/components/reorder-dnd";
 import { TaskRow } from "@/components/TaskRow";
-import { useColumnResize } from "@/hooks/useColumnResize";
 import { useQueueReorderKeys } from "@/hooks/useQueueReorderKeys";
 import { useQueueSelectionKeys } from "@/hooks/useQueueSelectionKeys";
 import { useScrollRowIntoView } from "@/hooks/useScrollRowIntoView";
 import { useSelectedRowVisibility } from "@/hooks/useSelectedRowVisibility";
-import { cn } from "@/lib/utils";
 import { useJobStore } from "@/store/jobStore";
 
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
+function QueueBoundaries({ columns }: { columns: ListColumns }) {
+  const dragging = useIsReorderDragging();
+  return (
+    <div style={dragging ? { pointerEvents: "none" } : undefined}>
+      <ListBoundaries columns={columns} />
+    </div>
+  );
+}
+
 interface TaskListProps {
-  /** How a column's content width is measured for auto-fit (injectable for tests). */
-  measurer?: ColumnContentMeasurer;
   /** The vertical scroller wrapping the queue; enables drag edge auto-scroll. */
   scrollContainerRef?: RefObject<HTMLElement | null>;
 }
 
-/**
- * TaskList renders the table chrome (header row and the empty-state fallback)
- * and delegates each draft item to a memoized {@link TaskRow}. Per-row reads of
- * progress/summary live in the rows, so a high-frequency progress tick only
- * re-renders the rows whose bytes actually changed.
- */
-export function TaskList({
-  measurer = domColumnMeasurer,
-  scrollContainerRef,
-}: TaskListProps = {}) {
-  // Only the item count drives the chrome (header + which rows exist); the rows
-  // themselves read everything else they need directly from the store.
+/** Rows subscribe to their own progress so ticks leave other rows alone. */
+export function TaskList({ scrollContainerRef }: TaskListProps = {}) {
   const items = useJobStore((s) => s.draft.items);
-  // The table ref is shared by the reorder animation (which measures rows for the
+  // The list ref is shared by the reorder animation (which measures rows for the
   // FLIP slide) and the column sizing (which measures cell content to auto-fit).
-  const tableRef = useRef<HTMLTableElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   // Column widths are owned here so the hook state survives the empty-state
   // toggle below (the hook must run before any early return).
-  const { widths, draggingKey, getSeparatorProps, fitAll } = useColumnResize({
-    tableRef,
-    measurer,
-  });
+  const columns = useListColumns({ containerRef: listRef });
+  const { fitAll } = columns;
   // Queue-scoped keyboard shortcuts (select all / delete / clear). Stable across
   // renders, so it is safe to call before the early return below.
   const onSelectionKeys = useQueueSelectionKeys();
   // Scrolls a given row into view. Declared before the two hooks below so both
   // can take it, and stable for stable refs so neither effect re-fires.
   const scrollRowIntoView = useScrollRowIntoView({
-    tableRef,
+    listRef,
     scrollContainerRef,
   });
   const {
@@ -72,7 +69,7 @@ export function TaskList({
     animatedMoveSelectedTo,
     justMovedIndex,
     liveMessage,
-  } = useReorderAnimation(tableRef, scrollRowIntoView);
+  } = useReorderAnimation(listRef, scrollRowIntoView);
   // Kept after useReorderAnimation, which React runs first because it runs
   // layout effects in declaration order. The two no longer compete: this hook
   // ignores every change that also swapped draft.items, which is exactly what a
@@ -114,11 +111,6 @@ export function TaskList({
     );
   }
 
-  // Fixed layout honors the per-column widths exactly; sizing the table to their
-  // sum keeps each column predictable and lets the wrapper scroll horizontally
-  // when the user widens a column past the canvas.
-  const totalWidth = TASK_COLUMNS.reduce((sum, c) => sum + widths[c.key], 0);
-
   return (
     <ReorderAnimationProvider
       animatedReorder={animatedReorder}
@@ -132,56 +124,30 @@ export function TaskList({
           interactive element so tabIndex/onKeyDown are valid. tabIndex makes it
           focusable — clicking a non-focusable row focuses this nearest focusable
           ancestor — which scopes the shortcuts here so they never hijack Cmd+A /
-          Delete inside text inputs. The role lives on this wrapper (not the
-          <table>) so the table keeps its native semantics. */}
+          Delete inside text inputs. */}
         <div
-          className="overflow-x-auto outline-none"
+          ref={listRef}
+          className="relative outline-none"
           role="grid"
-          aria-label="Queue rows"
+          aria-label="Queue"
           aria-multiselectable
           aria-keyshortcuts="Control+A Meta+A Delete Backspace"
           tabIndex={0}
           data-testid="queue-region"
           onKeyDown={onKeyDown}
         >
-          <table
-            ref={tableRef}
-            className="text-sm"
-            style={{ tableLayout: "fixed", width: totalWidth }}
-          >
-            <colgroup>
-              {TASK_COLUMNS.map((c) => (
-                <col key={c.key} style={{ width: widths[c.key] }} />
-              ))}
-            </colgroup>
-            <thead>
-              <tr className="border-b border-border text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                {TASK_COLUMNS.map((c) => (
-                  <th
-                    key={c.key}
-                    className={cn("pb-2 pr-3", c.resizable && "relative")}
-                  >
-                    {c.label}
-                    {c.resizable && (
-                      <ColumnResizeHandle
-                        columnKey={c.key}
-                        isDragging={draggingKey === c.key}
-                        {...getSeparatorProps(c.key)}
-                      />
-                    )}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((_item, i) => (
-                // rows are a positional, backend-ordered list with no per-row local state;
-                // item paths may legitimately duplicate, so index keys are correct here.
-                // oxlint-disable-next-line react/no-array-index-key
-                <TaskRow index={i} key={i} />
-              ))}
-            </tbody>
-          </table>
+          <QueueBoundaries columns={columns} />
+          {items.map((_item, i) => (
+            // rows are a positional, backend-ordered list with no per-row local state;
+            // item paths may legitimately duplicate, so index keys are correct here.
+            <TaskRow
+              // oxlint-disable-next-line react/no-array-index-key
+              key={i}
+              index={i}
+              template={columns.template}
+              showBar={columns.showInlineProgress}
+            />
+          ))}
         </div>
       </ReorderDndProvider>
       {/* Polite, visually-hidden announcement of the last reorder. `output` has
