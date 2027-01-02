@@ -88,7 +88,7 @@ export function CanvasToolbar() {
         aria-label="Queue actions"
         className="relative flex h-11 shrink-0 items-center gap-2 border-b border-line-subtle px-3"
       >
-        <div className="flex min-w-0 flex-1 items-center gap-2 whitespace-nowrap">
+        <div className="flex min-w-0 flex-auto items-center gap-2 whitespace-nowrap">
           <span className="truncate text-[13px] font-ui">{title}</span>
           {detail && (
             <span className="truncate text-xs text-ink-muted">{detail}</span>
@@ -99,7 +99,10 @@ export function CanvasToolbar() {
           aria-live="polite"
         >{`${title} ${detail ?? ""}`}</span>
         {hint && (
-          <span id={RUN_REASON_ID} className="text-xs text-ink-muted">
+          <span
+            id={RUN_REASON_ID}
+            className="min-w-0 shrink-[999] truncate text-xs text-ink-muted"
+          >
             {hint}
           </span>
         )}

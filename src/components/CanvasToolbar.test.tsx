@@ -47,6 +47,13 @@ beforeEach(() => {
   });
 });
 
+function expectSeparatorBetween(left: string, right: string) {
+  const separator = button(left).nextElementSibling;
+  expect(separator).toBeInstanceOf(HTMLSpanElement);
+  expect(separator?.getAttribute("aria-hidden")).toBe("true");
+  expect(separator?.nextElementSibling).toBe(button(right));
+}
+
 function expectBlocked(reason: string, tooltip: string) {
   const run = button("Run");
   expect(run.title).toBe(tooltip);
@@ -69,6 +76,7 @@ it("announces the empty queue and explains why Run is unavailable", () => {
   expect(screen.queryByRole("progressbar")).toBeNull();
   expect(labels()).toEqual(["Add", "Run"]);
   const add = button("Add");
+  expect(add.nextElementSibling).toBe(button("Run"));
   expect(add.getAttribute("aria-haspopup")).toBe("menu");
   expect(add.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   expectBlocked("Add files", "Add at least one item");
@@ -92,6 +100,7 @@ it.each([
   useJobStore.setState((s) => ({ draft: { ...s.draft, ...missing } }));
   render(<CanvasToolbar />);
   expect(labels()).toEqual(["Clear", "Add", "Run"]);
+  expectSeparatorBetween("Clear", "Add");
   expectBlocked(hint, tooltip);
 });
 
@@ -185,6 +194,7 @@ it("opens the output folder and starts a new batch without confirmation", () => 
   render(<CanvasToolbar />);
   expect(screen.getByText("1 succeeded")).toBeTruthy();
   expect(labels()).toEqual(["New batch", "Open folder"]);
+  expectSeparatorBetween("New batch", "Open folder");
   fireEvent.click(button("Open folder"));
   expect(openPath).toHaveBeenCalledWith("/out");
   fireEvent.click(button("New batch"));
