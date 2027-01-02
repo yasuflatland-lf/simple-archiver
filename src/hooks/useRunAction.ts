@@ -52,7 +52,7 @@ export function useRunAction(): RunAction {
     // focusable and AT can announce the reason. Guard clicks explicitly because
     // aria-disabled does not suppress them.
     if (!canRun) return;
-    if (requiresOverwriteConfirm(outputMode, conflictPolicy)) {
+    if (requiresOverwriteConfirm(conflictPolicy)) {
       setConfirmOpen(true);
       return;
     }
