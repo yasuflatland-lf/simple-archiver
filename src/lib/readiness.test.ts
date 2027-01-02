@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readinessFor, runUnavailableReason } from "./readiness";
+import { readinessFor, readinessHint, runUnavailableReason } from "./readiness";
 
 describe("readinessFor", () => {
   it("reports add-files when the queue is empty (checked before destination)", () => {
@@ -56,5 +56,16 @@ describe("runUnavailableReason", () => {
 
   it("returns an empty reason when ready", () => {
     expect(runUnavailableReason("ready")).toBe("");
+  });
+});
+
+describe("readinessHint", () => {
+  it.each([
+    ["add-files", "Add files"],
+    ["choose-destination", "Choose a destination"],
+    ["set-naming-template", "Set a name template"],
+    ["ready", ""],
+  ] as const)("returns the visible hint for %s", (readiness, hint) => {
+    expect(readinessHint(readiness)).toBe(hint);
   });
 });
