@@ -1,16 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-// Raw Tailwind palette utilities that bypass the semantic token layer. Any of
-// these in a component className is "un-themed style leakage". Tokens like
-// bg-background / text-muted-foreground / bg-category-* are allowed.
+// Raw Tailwind palette utilities bypass role tokens.
 const RAW_COLOR =
   /\b(?:bg|text|border|ring|from|to|via|fill|stroke)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/;
 
-// Eagerly import every source file as raw text via Vite's glob. This works in
-// Vitest and is fully typed via vite/client, so it needs no Node fs/path/process
-// and keeps the `tsc` type gate green. Excluded: test files (they legitimately
-// mention palette names — this very regex does) and vendored shadcn primitives
-// under components/ui/** (token-based already).
+// Read source as text. Only the raw palette check excludes UI primitives.
 const sources = import.meta.glob("/src/**/*.{ts,tsx}", {
   query: "?raw",
   import: "default",
@@ -25,6 +19,23 @@ describe("token-only composition", () => {
       if (/\.test\.(ts|tsx)$/.test(path)) continue;
       for (const line of text.split("\n")) {
         if (RAW_COLOR.test(line)) offenders.push(`${path}: ${line.trim()}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it.each([
+    ["uppercase or heavy type", /uppercase|font-semibold|font-bold/],
+    [
+      "compatibility colors",
+      /(bg|text|border|ring)-(primary|secondary|muted|accent|card|popover|destructive|brand|heading|background|foreground)\b/,
+    ],
+  ] as const)("no source line uses %s", (_, pattern) => {
+    const offenders: string[] = [];
+    for (const [path, text] of Object.entries(sources)) {
+      if (/\.test\.tsx?$/.test(path)) continue;
+      for (const line of text.split("\n")) {
+        if (pattern.test(line)) offenders.push(`${path}: ${line.trim()}`);
       }
     }
     expect(offenders).toEqual([]);

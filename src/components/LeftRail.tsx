@@ -1,10 +1,41 @@
+import type { ReactNode } from "react";
+
 import { ConflictPolicySelect } from "@/components/ConflictPolicySelect";
 import { NamingRuleForm } from "@/components/NamingRuleForm";
 import { OutputModeToggle } from "@/components/OutputModeToggle";
+import { usePlatform } from "@/components/platform-context";
 import { ResultPreview } from "@/components/ResultPreview";
 import { StartNumberForm } from "@/components/StartNumberForm";
 import { DEFAULT_RAIL_WIDTH } from "@/lib/rail-width";
 import { useJobStore } from "@/store/jobStore";
+
+/**
+ * The macOS overlay title bar puts the traffic lights over the top of the rail.
+ * Keep the empty 36px drag band outside the scroll area so rail content can't
+ * slide under them.
+ */
+function RailFrame({ children }: { children: ReactNode }) {
+  const platform = usePlatform();
+  return (
+    <aside
+      aria-label="Output settings"
+      className={
+        platform === "mac"
+          ? "flex min-h-0 w-full flex-col bg-surface-window"
+          : "flex min-h-0 w-full overflow-auto bg-surface-window"
+      }
+    >
+      {platform === "mac" ? (
+        <>
+          <div className="h-9 shrink-0" data-tauri-drag-region="" />
+          <div className="flex min-h-0 flex-1 overflow-auto">{children}</div>
+        </>
+      ) : (
+        children
+      )}
+    </aside>
+  );
+}
 
 /**
  * The left rail: the fixed column of OUTPUT settings. It is a
@@ -21,10 +52,7 @@ export function LeftRail() {
   const outputMode = useJobStore((s) => s.draft.outputMode);
 
   return (
-    <aside
-      aria-label="Output settings"
-      className="flex min-h-0 w-full overflow-auto bg-surface-window"
-    >
+    <RailFrame>
       <div
         data-testid="rail-content"
         className="flex min-h-full w-full flex-col gap-4 px-3 py-4"
@@ -58,6 +86,6 @@ export function LeftRail() {
           </div>
         )}
       </div>
-    </aside>
+    </RailFrame>
   );
 }

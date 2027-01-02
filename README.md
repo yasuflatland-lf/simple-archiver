@@ -17,7 +17,7 @@
 
 </div>
 
-A native desktop app (Mac / Windows) that takes drag-and-dropped **rar files**, **zip files**, and **folders** and batch re-archives them into **zip** files following a single naming rule. rar and zip files are extracted and re-compressed to standard Deflate zip; folders are zipped as-is.
+A native desktop app (Mac / Windows) that takes drag-and-dropped **rar files**, **zip files**, and **folders** and batch re-archives them into **zip** files following a single naming rule. rar and zip files are extracted and re-compressed to standard Deflate zip; folders are zipped as-is. You can also extract rar and zip files into folders.
 
 ## Installation
 
@@ -83,26 +83,44 @@ xattr -dr com.apple.quarantine /Applications/simple-archiver.app
 
 ## Overview
 
-Drop a mix of rar files, zip files, and folders, reorder them, give the batch a single naming rule with an auto-incrementing sequence number, and hit run. Each item is compressed to a zip in list order, with a per-row progress bar and ETA plus an overall progress bar and ETA for the whole job.
+Drop a mix of rar files, zip files, and folders, reorder them, give the batch a single naming rule with an auto-incrementing sequence number, and hit run. In **Re-archive**, the list order determines numbering. Items run in parallel and can finish out of order.
 
 It ships as a single self-contained native application built with **Tauri 2** — a Rust engine for the archiving work and a Vite + React frontend for the UI.
 
 ## Features
 
-- **Drag & drop intake** — add multiple rar files, zip files, and/or folders at once (drag-drop or a file dialog).
-- **Reorderable & selectable list** — select rows (click, <kbd>Shift</kbd>+click for a range, <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+click to toggle), move items up and down (drag, buttons, or arrow keys), and delete unwanted rows; the run order follows the list top to bottom. See [Keyboard shortcuts](#keyboard-shortcuts).
-- **Content-fit columns** — the queue and the completion summary size each column to its content so every column stays visible without horizontal scrolling. In the queue you can still drag a column's right edge to set a custom width, or double-click the resize handle to snap it back to its content.
-- **Batch naming rule** — specify a single prefix string and number every item sequentially from `1`, top to bottom. A placeholder inside the prefix marks where the sequence number goes: `{n}` inserts the bare number, and `{n:0W}` zero-pads it to width `W` (1–9), e.g. `photo_{n:03}` → `photo_001`, `photo_002`, … A **live preview** shows the resulting `seq=1` filename as you type, and every queue row previews its own output name. The sequence number is fixed at job-creation time in list order (independent of completion order). Output names are de-duplicated case-insensitively and validated to be Windows-safe.
-- **One-click run** — compresses every item per the naming rule, from the top of the list:
+- **Drag & drop intake** — add multiple rar files, zip files, and/or folders at once (drag-drop or choose **Add files** or **Add folder** from **Add**).
+- **Reorderable & selectable list** — select rows (click, <kbd>Shift</kbd>+click for a range, <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+click to toggle), move items up and down (drag, buttons, or arrow keys), and delete unwanted rows; numbering follows the list top to bottom. Move buttons on a selected row move the selection together. Remove affects just that row. See [Keyboard shortcuts](#keyboard-shortcuts).
+- **Resizable columns** work in both the queue and results. Drag between source and output to resize the output column, or between output and status to resize status. Double-click a boundary to fit that column to its content. The source name uses the remaining space. Long values can be truncated.
+- **Batch naming rule** — specify a single prefix string and number every item sequentially from a start number (default `1`), top to bottom. A placeholder inside the prefix marks where the sequence number goes: `{n}` inserts the bare number, and `{n:0W}` zero-pads it to width `W` (1–9), e.g. `photo_{n:03}` → `photo_001`, `photo_002`, … A **live preview** shows the first resulting filename in the left rail as you type, and every queue row previews its own output name. The sequence number is fixed at job-creation time in list order (independent of completion order). Output names are de-duplicated case-insensitively and validated to be Windows-safe.
+- **One-click run** — in **Re-archive**, compresses every item per the naming rule:
   - **rar file** → extracted to a temporary workspace, then re-compressed into a standard Deflate zip.
   - **zip file** → extracted to a temporary workspace, then re-compressed into a standard Deflate zip.
   - **folder** → compressed into a zip directly.
-- **Live per-item progress** — each row shows a progress bar and an estimated-time-remaining string, updated asynchronously while the job runs.
-- **Overall progress** — a job-wide progress bar and ETA for all items combined.
-- **Output directory** — pick one destination folder through the native OS picker; all archives are written there. The app remembers your last chosen directory and, on first run, defaults to the OS Downloads folder.
-- **Resilient by design** — existing names are **not overwritten** (that item fails instead), a failed item never stops the others, and a run can be cancelled (in-flight work is interrupted and partial output / temp files are cleaned up). A run summary tallying **succeeded / cancelled / failed** items is shown at the end.
+- **Unarchive** extracts each archive into a folder named after the archive. Folder inputs are skipped.
+- **Live per-item progress** — during compression in Re-archive mode, each active row shows an ETA, byte counts in a tooltip and, when space permits, a progress bar.
+- **Overall progress** — in Re-archive mode, the toolbar shows a job-wide progress bar and ETA. An em dash means the ETA is unknown. In Unarchive mode, rows show no byte counts, ETA or progress bar, and the overall bar stays at 0%.
+- **Output directory** — pick one destination folder through the native OS picker; all outputs are written there. The app remembers your last chosen directory and, on first run, tries the OS Downloads folder. If neither is available, choose a folder in **Result preview**.
+- **Resilient by design** — a failed item never stops the others, and a run can be cancelled (compression stops at cancellation checkpoints and partial output / temp files are cleaned up).
+- **Results** show counts in the toolbar and group rows by outcome, with failures first. The four outcomes are **Failed**, **Cancelled**, **No change** (skipped) and **Succeeded**. Rows with a target path offer **Copy path**. **Open folder** opens the destination. **New batch** clears the queue and advances the start number by the number of results.
+
+### Existing output names
+
+Auto-rename (the default) keeps the existing output and chooses a free name. Skip keeps the existing output and reports No change. Overwrite removes the existing output before writing its replacement.
+
+The setting applies to both modes. The selector appears only under Unarchive, which asks for confirmation before running with Overwrite. Switching back to Re-archive keeps the setting and can overwrite ZIP files without a confirmation prompt.
 
 ### Keyboard shortcuts
+
+These shortcuts work without queue focus, including while editing a field.
+
+| Action | macOS | Windows |
+|---|---|---|
+| Run | ⌘↵ | Ctrl+Enter |
+| Add files | ⌘O | Ctrl+O |
+| Add folder | ⌘⇧O | Ctrl+Shift+O |
+
+The app ignores all three during a run, while a modal dialog is open, during input composition, on key repeat, or if another handler already prevented the event. Use exactly the modifiers shown. Run also requires a queued batch, a destination and, for Re-archive, a naming template. It does nothing while the Add menu is open. Both Add shortcuts also work from results.
 
 The queue supports both mouse selection and keyboard control. Click anywhere in the queue to focus it, then:
 
@@ -112,11 +130,11 @@ The queue supports both mouse selection and keyboard control. Click anywhere in 
 | Add / remove a row from the selection | <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + Click |
 | Select a range of rows | <kbd>Shift</kbd> + Click |
 | Select all rows | <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>A</kbd> |
-| Move the selected row up / down | <kbd>↑</kbd> / <kbd>↓</kbd> |
+| Move the selected rows up / down | <kbd>↑</kbd> / <kbd>↓</kbd> |
 | Delete the selected rows | <kbd>Delete</kbd> / <kbd>Backspace</kbd> |
 | Clear the selection | <kbd>Esc</kbd> |
 
-Selection, reordering, and deletion are disabled while a job is running. Moving a row with the arrow keys requires exactly one selected row; with no row or several rows selected, the arrow keys scroll the queue instead.
+Selection, reordering, and deletion are disabled while a job is running. Arrow keys move one or more selected rows, preserving their relative order. With no selection they scroll the queue instead.
 
 ## Getting started (from source)
 
@@ -150,7 +168,7 @@ pnpm build            # tsc + vite build (the load-bearing type gate)
 |---|---|
 | Framework | [Tauri 2](https://v2.tauri.app/) — single native app for Mac / Windows |
 | Frontend | [Vite](https://vite.dev/) + [React 19](https://react.dev/) + TypeScript (strict) + [Tailwind CSS v4](https://tailwindcss.com/) + [shadcn/ui](https://ui.shadcn.com/) (new-york) on [Radix](https://www.radix-ui.com/) primitives ([class-variance-authority](https://cva.style/) + [clsx](https://github.com/lukeed/clsx) + [tailwind-merge](https://github.com/dcastil/tailwind-merge)) + [lucide-react](https://lucide.dev/) (icons) + [zustand](https://zustand-demo.pmnd.rs/) (state) + [Inter](https://github.com/fontsource/fontsource) (variable font) |
-| Design | Base layout after [shadcn-admin](https://shadcn-admin.netlify.app/); design system after the [shadcn.io ASICS design](https://www.shadcn.io/design/asics) (ASICS color tokens, light/dark theme, Inter typography) |
+| Design | Linear-style layout with role tokens for surfaces, text, borders, actions and status. Inter typography. Light and dark themes follow the OS. |
 | Backend / engine | Rust, DDD layered / hexagonal (Cargo workspace: pure `simple-archiver-core` crate + `src-tauri` presentation crate) |
 | zip creation | [`async_zip`](https://crates.io/crates/async_zip) |
 | rar extraction | [`unrar`](https://crates.io/crates/unrar) (extract-only; bundled C++ source for both Mac / Windows) |
@@ -169,14 +187,14 @@ Technology choices are fixed. The compression libraries are deliberately kept be
 
 The spec calls for the compression libraries to be treated as plugins, behind a common interface, with the per-format differences isolated in one place. This is realized with:
 
-- **Common ports** — `Extractor` (rar → directory) and `Archiver` (directory → zip), so the engine drives any format through the same async interface.
+- **Common ports** — `Extractor` (rar or zip → directory) and `Archiver` (directory → zip), so the engine drives any format through the same async interface.
 - **`FormatRegistry`** — resolves each `SourceItem` to a compressible directory: a `Folder` is compressed directly, while a `RarFile` or `ZipFile` is first extracted (via `UnrarExtractor` or `ZipExtractor` respectively) into a `TempWorkspace` RAII guard and then re-compressed to standard Deflate zip. The guard's `Drop` guarantees temp cleanup even on error.
 
-Adding another archive format means adding an adapter behind these ports and a branch in the registry — the engine, domain, and UI stay untouched.
+Adding another archive format means adding an adapter behind these ports and updating the extractor router and registry, along with the domain, binding and UI changes in the [input format checklist](docs/architecture.md).
 
 ## Processing flow
 
-The end-to-end path from a drop to the final summary, across the four layers:
+The end-to-end path from a drop to the final Re-archive results, across the four layers:
 
 ```mermaid
 sequenceDiagram
@@ -188,6 +206,7 @@ sequenceDiagram
     participant Worker as Worker ×N<br/>(per task)
     participant Reg as FormatRegistry
     participant Unrar as UnrarExtractor
+    participant Extract as ZipExtractor
     participant Zip as ZipArchiver
 
     Note over User,Cmd: 1 — Build the draft
@@ -214,8 +233,8 @@ sequenceDiagram
             Unrar-->>Worker: ExtractedTree (RAII temp guard)
         else ZipFile
             Worker->>Reg: prepare(ZipFile)
-            Reg->>Zip: extract(path) → temp workspace
-            Zip-->>Worker: ExtractedTree (RAII temp guard)
+            Reg->>Extract: extract(path) → temp workspace
+            Extract-->>Worker: ExtractedTree (RAII temp guard)
         else Folder
             Worker->>Reg: prepare(Folder) → dir as-is
         end
@@ -227,13 +246,13 @@ sequenceDiagram
             Engine-->>UI: emit "archive://progress"
             UI->>UI: applyProgress → per-row & overall bar / ETA
         end
-        Worker-->>Engine: WorkerMsg::Status (TaskEvent: Complete | Fail | Cancel)
+        Worker-->>Engine: WorkerMsg::Status (TaskEvent: Complete | Skip | Fail | Cancel)
         Note over Worker,Unrar: temp workspace dropped → cleaned up
     end
 
     Engine-->>Cmd: JobSummary
     Cmd-->>UI: JobSummaryDto (run_job resolves)
-    UI-->>User: success / failure summary
+    UI-->>User: outcome counts and grouped results
 
     Note over User,Zip: Cancellation — any time during a run
     User->>UI: click Cancel
@@ -242,7 +261,7 @@ sequenceDiagram
     Engine-->>Worker: ctx.is_cancelled() → interrupt in-flight task
 ```
 
-Workers run concurrently up to `available_parallelism`, but only one task — the aggregator on the engine's own task — ever writes progress: each worker pushes `WorkerMsg` over an `mpsc` channel, the aggregator folds them into a job-wide snapshot, and the presentation layer's `TauriEmitter` forwards each snapshot to the frontend as an `archive://progress` event. A failed item is tallied but never stops its siblings, and `run_job` always resolves with a `JobSummaryDto` — the load-bearing terminal signal — even if some progress frames were dropped along the way.
+Workers run concurrently up to `available_parallelism`, but only one task — the aggregator on the engine's own task — ever writes progress: each worker pushes `WorkerMsg` over an `mpsc` channel, the aggregator folds them into a job-wide snapshot, and the presentation layer's `TauriEmitter` forwards each snapshot to the frontend as an `archive://progress` event. A failed item is tallied but never stops its siblings, and a completed `run_job` resolves with a `JobSummaryDto` — the load-bearing terminal signal — even if some progress frames were dropped along the way.
 
 
 

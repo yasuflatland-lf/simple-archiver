@@ -13,6 +13,8 @@ import { openPath } from "@/lib/reveal";
 import { resetJobStore, useJobStore } from "@/store/jobStore";
 
 import { CanvasToolbar } from "./CanvasToolbar";
+import { PlatformContext } from "./platform-context";
+import { RightCanvas } from "./RightCanvas";
 
 vi.mock("@/lib/platform", () => ({ currentPlatform: () => "mac" }));
 vi.mock("@/lib/dialog", () => ({
@@ -60,6 +62,46 @@ beforeEach(() => {
     reset: vi.fn(),
     clearResults: vi.fn(),
   });
+});
+
+it.each(["mac", "other"] as const)(
+  "uses the %s platform context for toolbar drag regions",
+  (platform) => {
+    const { container } = render(
+      <PlatformContext.Provider value={platform}>
+        <RightCanvas />
+      </PlatformContext.Provider>,
+    );
+    const header = screen.getByLabelText("Queue actions");
+    expect(header.tagName).toBe("HEADER");
+    expect(header.hasAttribute("data-tauri-drag-region")).toBe(
+      platform === "mac",
+    );
+    expect(
+      container.querySelector("button[data-tauri-drag-region]"),
+    ).toBeNull();
+    if (platform === "other") {
+      expect(container.querySelector("[data-tauri-drag-region]")).toBeNull();
+    }
+  },
+);
+
+it("makes only the header and title layout box draggable", () => {
+  const { container } = render(<CanvasToolbar draggable />);
+  const header = screen.getByLabelText("Queue actions");
+  const titleBox = within(header).getByText("Queue").parentElement;
+  expect(header.tagName).toBe("HEADER");
+  expect(titleBox?.tagName).toBe("DIV");
+  expect(header.getAttribute("data-tauri-drag-region")).toBe("");
+  expect(titleBox?.getAttribute("data-tauri-drag-region")).toBe("");
+  expect(container.querySelectorAll("[data-tauri-drag-region]")).toHaveLength(
+    2,
+  );
+});
+
+it("omits drag regions by default", () => {
+  const { container } = render(<CanvasToolbar />);
+  expect(container.querySelector("[data-tauri-drag-region]")).toBeNull();
 });
 
 function expectSeparatorBetween(left: string, right: string) {

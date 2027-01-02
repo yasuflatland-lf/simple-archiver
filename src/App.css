@@ -20,39 +20,9 @@
   --color-action: var(--action);
   --color-action-hover: var(--action-hover);
   --color-action-ink: var(--action-ink);
-
-  /* Compatibility utilities for existing components. */
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-brand: var(--brand);
-  --color-brand-foreground: var(--brand-foreground);
-  --color-brand-hover: var(--brand-hover);
-  --color-heading: var(--heading);
   --color-status-success-foreground: var(--status-success-foreground);
   --color-status-warning-foreground: var(--status-warning-foreground);
   --color-status-danger-foreground: var(--status-danger-foreground);
-  --color-status-danger-subtle: var(--status-danger-subtle);
-  --color-category-folder-foreground: var(--category-folder-foreground);
-  --color-category-folder-subtle: var(--category-folder-subtle);
-  --color-category-archive-foreground: var(--category-archive-foreground);
-  --color-category-archive-subtle: var(--category-archive-subtle);
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 2px);
@@ -75,6 +45,7 @@
 
 @layer base {
   :root {
+    --radius: 0.375rem;
     --surface-window: #f4f4f4;
     --surface-canvas: #ffffff;
     --surface-panel: #ffffff;
@@ -95,11 +66,6 @@
     --status-success-foreground: #1a7f37;
     --status-warning-foreground: #b45309;
     --status-danger-foreground: #d93036;
-    --status-danger-subtle: color-mix(
-      in srgb,
-      var(--status-danger-foreground) 10%,
-      var(--surface-canvas)
-    );
   }
 
   .dark {
@@ -123,48 +89,10 @@
     --status-success-foreground: #27a644;
     --status-warning-foreground: #f59e0b;
     --status-danger-foreground: #e5484d;
-    --status-danger-subtle: color-mix(
-      in srgb,
-      var(--status-danger-foreground) 15%,
-      var(--surface-canvas)
-    );
-  }
-
-  /* Resolve aliases alongside the active theme's role values. */
-  :root,
-  .dark {
-    --radius: 0.375rem;
-    --background: var(--surface-window);
-    --foreground: var(--ink);
-    --card: var(--surface-panel);
-    --card-foreground: var(--ink);
-    --popover: var(--surface-popover);
-    --popover-foreground: var(--ink);
-    --primary: var(--action);
-    --primary-foreground: var(--action-ink);
-    --secondary: var(--surface-selected);
-    --secondary-foreground: var(--ink);
-    --muted: var(--surface-selected);
-    --muted-foreground: var(--ink-muted);
-    --accent: var(--surface-row-hover);
-    --accent-foreground: var(--ink);
-    --destructive: var(--status-danger-foreground);
-    --destructive-foreground: var(--action-ink);
-    --border: var(--line-subtle);
-    --input: var(--line-strong);
-    --ring: var(--signal);
-    --heading: var(--ink);
-    --brand: var(--action);
-    --brand-foreground: var(--action-ink);
-    --brand-hover: var(--action-hover);
-    --category-folder-foreground: var(--ink-muted);
-    --category-folder-subtle: var(--surface-selected);
-    --category-archive-foreground: var(--ink-muted);
-    --category-archive-subtle: var(--surface-selected);
   }
 
   * {
-    @apply border-border outline-ring/50;
+    @apply border-line-subtle outline-signal/50;
   }
 
   html,

@@ -4,6 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_RAIL_WIDTH, RAIL_WIDTH_STORAGE_KEY } from "@/lib/rail-width";
 
 import { AppShell } from "./AppShell";
+import { LeftRail } from "./LeftRail";
+import { RightCanvas } from "./RightCanvas";
+
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: vi.fn(() => Promise.resolve("preview.zip")),
+}));
+vi.mock("@tauri-apps/plugin-dialog", () => ({ open: vi.fn() }));
 
 /** Override an element's measured width so the canvas-min clamp can be tested. */
 function mockWidth(element: Element, width: number) {
@@ -28,6 +35,49 @@ describe("AppShell", () => {
       </AppShell>,
     );
   }
+
+  it.each([
+    ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", "mac"],
+    ["Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "other"],
+  ])("defaults the platform for %s to %s", (userAgent, platform) => {
+    vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(userAgent);
+    renderShell();
+    expect(screen.getByTestId("app-shell").dataset.platform).toBe(platform);
+  });
+
+  it("reserves a separate drag band above the rail content and enables toolbar dragging on macOS", () => {
+    render(
+      <AppShell platform="mac" rail={<LeftRail />}>
+        <RightCanvas />
+      </AppShell>,
+    );
+    expect(screen.getByTestId("app-shell").dataset.platform).toBe("mac");
+    const rail = screen.getByRole("complementary");
+    const band = rail.firstElementChild;
+    expect(band?.getAttribute("data-tauri-drag-region")).toBe("");
+    expect(band?.childNodes).toHaveLength(0);
+    expect(
+      band?.nextElementSibling?.contains(screen.getByTestId("rail-content")),
+    ).toBe(true);
+    expect(
+      screen
+        .getByLabelText("Queue actions")
+        .hasAttribute("data-tauri-drag-region"),
+    ).toBe(true);
+  });
+
+  it("keeps the rail content directly inside the rail and omits drag regions on other platforms", () => {
+    const { container } = render(
+      <AppShell platform="other" rail={<LeftRail />}>
+        <RightCanvas />
+      </AppShell>,
+    );
+    expect(screen.getByTestId("app-shell").dataset.platform).toBe("other");
+    expect(screen.getByRole("complementary").firstElementChild).toBe(
+      screen.getByTestId("rail-content"),
+    );
+    expect(container.querySelector("[data-tauri-drag-region]")).toBeNull();
+  });
 
   it("omits the status footer", () => {
     renderShell();

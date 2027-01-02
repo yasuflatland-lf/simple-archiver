@@ -47,7 +47,7 @@ const labels: Record<ToolbarActionId, string> = {
 };
 const RUN_REASON_ID = "run-disabled-reason";
 
-export function CanvasToolbar() {
+export function CanvasToolbar({ draggable }: { draggable?: boolean }) {
   const { items, outputMode, outputDir } = useJobStore((s) => s.draft);
   const running = useJobStore((s) => s.running);
   const cleared = useJobStore((s) => s.cleared);
@@ -126,13 +126,19 @@ export function CanvasToolbar() {
     openFolder: () => openDirectory(outputDir),
   };
 
+  // Bare data-tauri-drag-region only reacts to direct hits, so the title box
+  // that fills the bar's free space needs it too. Leave buttons and text unmarked.
   return (
     <>
       <header
+        data-tauri-drag-region={draggable ? "" : undefined}
         aria-label="Queue actions"
         className="relative flex h-11 shrink-0 items-center gap-2 border-b border-line-subtle px-3"
       >
-        <div className="flex min-w-0 flex-auto items-center gap-2 whitespace-nowrap">
+        <div
+          data-tauri-drag-region={draggable ? "" : undefined}
+          className="flex min-w-0 flex-auto items-center gap-2 whitespace-nowrap"
+        >
           <span className="truncate text-[13px] font-ui">{title}</span>
           {detail && (
             <span className="truncate text-xs text-ink-muted">{detail}</span>
