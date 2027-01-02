@@ -63,18 +63,21 @@ describe("LeftRail", () => {
     expect(screen.getByRole("button", { name: /choose folder/i })).toBeTruthy();
   });
 
-  it("renders a single Naming heading with Name and Start # inline in zip mode", () => {
+  it("places the conflict policy after the Naming controls in zip mode", () => {
     setMode("zip", "/out");
     render(<LeftRail />);
     // One visible group heading.
     expect(screen.getByText("Naming")).toBeTruthy();
     // Both inputs keep their accessible labels (rendered sr-only).
     expect(screen.getByLabelText("Name")).toBeTruthy();
-    expect(screen.getByLabelText("Start #")).toBeTruthy();
-    // The folder-mode collision policy must be absent in zip mode.
+    const start = screen.getByLabelText("Start #");
+    const policy = screen.getByRole("radiogroup", {
+      name: "If a ZIP already exists",
+    });
+    expect(screen.getByText("If a ZIP exists")).toBeTruthy();
     expect(
-      screen.queryByRole("radiogroup", { name: /a folder already exists/i }),
-    ).toBeNull();
+      start.compareDocumentPosition(policy) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("renders the conflict policy in folder mode and hides Naming/Start #", () => {

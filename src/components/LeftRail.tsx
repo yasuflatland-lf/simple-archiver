@@ -6,6 +6,7 @@ import { OutputModeToggle } from "@/components/OutputModeToggle";
 import { usePlatform } from "@/components/platform-context";
 import { ResultPreview } from "@/components/ResultPreview";
 import { StartNumberForm } from "@/components/StartNumberForm";
+import { conflictPolicyCopy } from "@/lib/conflict-policy";
 import { DEFAULT_RAIL_WIDTH } from "@/lib/rail-width";
 import { useJobStore } from "@/store/jobStore";
 
@@ -38,10 +39,9 @@ function RailFrame({ children }: { children: ReactNode }) {
 }
 
 /**
- * The left rail: the fixed column of OUTPUT settings. It is a
- * result-led layout — the mode toggle picks the output shape, the ResultPreview
- * card is the visual anchor ("where + what will I get"), and the mode-specific
- * controls (zip: naming + start number; folder: collision policy) feed it.
+ * The output settings rail starts with the mode toggle and result preview.
+ * Re-archive adds naming and start number controls. Both modes end with the
+ * conflict policy selector.
  *
  * The rail fills its resizable pane (width owned by AppShell). On a viewport too
  * short to fit, it scrolls internally; its content wrapper never collapses below
@@ -64,15 +64,7 @@ export function LeftRail() {
         {/* Result-led hero: destination + landing preview in one card. */}
         <ResultPreview />
 
-        {/* Mode-specific controls feed the preview above. */}
-        {outputMode === "folder" ? (
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-ui text-ink-muted">
-              If a folder exists
-            </span>
-            <ConflictPolicySelect />
-          </div>
-        ) : (
+        {outputMode === "zip" && (
           <div className="flex flex-col gap-2">
             <span className="text-xs font-ui text-ink-muted">Naming</span>
             <div className="flex items-start gap-2">
@@ -85,6 +77,13 @@ export function LeftRail() {
             </div>
           </div>
         )}
+
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs font-ui text-ink-muted">
+            {conflictPolicyCopy(outputMode).railLabel}
+          </span>
+          <ConflictPolicySelect />
+        </div>
       </div>
     </RailFrame>
   );
