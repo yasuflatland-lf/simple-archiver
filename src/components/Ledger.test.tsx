@@ -163,19 +163,21 @@ describe("Ledger", () => {
     expect(within(row).getByText("—")).toBeTruthy();
   });
 
-  it("insets the sequence-number cell so the row numbers align with the sticky header", () => {
+  it("keeps original sequence numbers in the first cell after grouping", () => {
     useJobStore.setState({
       draft: draftWith(["/in/a.rar", "/in/b.rar", "/in/c.rar"]),
       summary: MIXED_SUMMARY,
     });
     render(<Ledger />);
 
-    // The header insets its content by px-4; the number cell must carry pl-4 so
-    // the row numbers line up with it. Target a known data row (grouping reorders
-    // rows, so the first DOM row is a group heading, not a data row).
-    const row = screen.getByText("out_1.zip").closest("tr") as HTMLElement;
-    const numberCell = within(row).getAllByRole("cell")[0];
-    expect(numberCell.className).toContain("pl-4");
+    for (const number of [1, 2, 3]) {
+      const row = screen.getByRole("row", {
+        name: new RegExp(`out_${number}[.]zip`),
+      });
+      expect(within(row).getAllByRole("cell")[0].textContent).toBe(
+        String(number),
+      );
+    }
   });
 
   it("shows the failure reason inline on a failed row", () => {
@@ -271,11 +273,15 @@ describe("Ledger", () => {
     });
     render(<Ledger />);
     expect(
-      screen.getByRole("button", { name: /open folder/i }).className,
-    ).toContain("bg-primary");
+      screen
+        .getByRole("button", { name: /open folder/i })
+        .getAttribute("data-variant"),
+    ).toBe("default");
     expect(
-      screen.getByRole("button", { name: /clear results/i }).className,
-    ).toContain("border");
+      screen
+        .getByRole("button", { name: /clear results/i })
+        .getAttribute("data-variant"),
+    ).toBe("outline");
   });
 
   it("shows the per-row size from the last progress event keyed by task id", () => {
@@ -435,9 +441,9 @@ describe("Ledger", () => {
       expect(within(cancelledRow).queryByText(/copied/i)).toBeNull();
     });
 
-    it("shows the Copied confirmation as a small popup anchored in the row, not morphed into the button", async () => {
+    it("shows the Copied confirmation beside the clicked button in its row", async () => {
       vi.mocked(copyText).mockResolvedValue(undefined);
-      const { container } = render(<Ledger />);
+      render(<Ledger />);
 
       const row = screen.getByText("out_1.zip").closest("tr") as HTMLElement;
       const button = within(row).getByRole("button", { name: /copy/i });
@@ -445,13 +451,9 @@ describe("Ledger", () => {
       // Settle the async copy → state update before asserting on the popup.
       await screen.findByText(/path was copied/i);
 
-      // The confirmation renders as a dedicated, absolutely-positioned popup that
-      // lives in the clicked row — not as text morphed into the Copy button.
-      const popup = container.querySelector(".copied-popup");
-      expect(popup).not.toBeNull();
-      expect(popup?.textContent).toMatch(/copied/i);
-      expect(popup?.className).toContain("absolute");
-      expect(row.contains(popup)).toBe(true);
+      const popup = within(row).getByText("Copied");
+      expect(popup.getAttribute("aria-hidden")).toBe("true");
+      expect(popup.parentElement).toBe(button.parentElement);
       expect(button.textContent ?? "").not.toMatch(/copied/i);
     });
 
@@ -572,8 +574,10 @@ describe("Ledger", () => {
         draft: draftWith(["/in/a.rar", "/in/b.rar", "/in/c.rar"]),
         summary: MIXED_SUMMARY,
       });
-      const { container } = render(<Ledger />);
-      const bar = container.querySelector(".ledger-segment-bar");
+      render(<Ledger />);
+      const bar = screen
+        .getByRole("status", { name: /run summary/i })
+        .querySelector(":scope > [aria-hidden='true']");
       expect(bar).not.toBeNull();
       expect((bar as HTMLElement).children).toHaveLength(3);
     });
@@ -597,13 +601,15 @@ describe("Ledger", () => {
           ],
         },
       });
-      const { container } = render(<Ledger />);
-      const bar = container.querySelector(".ledger-segment-bar");
+      render(<Ledger />);
+      const bar = screen
+        .getByRole("status", { name: /run summary/i })
+        .querySelector(":scope > [aria-hidden='true']");
       expect((bar as HTMLElement).children).toHaveLength(1);
     });
   });
 
-  describe("column content-fit", () => {
+  describe("column order", () => {
     beforeEach(() => {
       useJobStore.setState({
         draft: draftWith(["/in/a.rar", "/in/b.rar", "/in/c.rar"]),
@@ -611,22 +617,33 @@ describe("Ledger", () => {
       });
     });
 
-    // The row keeps full card width, but only the source → output column grows:
-    // it absorbs the slack so the size and Copy columns fit their content and pack
-    // to the right edge.
-    it("stretches the source → output cell to absorb the row's slack", () => {
+    it("pairs the source and output in the second cell", () => {
       render(<Ledger />);
-      const row = screen.getByText("out_1.zip").closest("tr") as HTMLElement;
+      const row = screen.getByRole("row", { name: /out_1.zip/ });
       const cells = within(row).getAllByRole("cell");
-      // cells: [#, source → output, size, Copy] — index 1 is the greedy column.
-      expect(cells[1].className).toContain("w-full");
+      expect(cells[1].textContent).toBe("a.rar→out_1.zip");
     });
 
-    it("keeps the size cell on a single line so size and Copy stay aligned", () => {
+    it("places the size immediately before the Copy action", () => {
+      useJobStore.setState({
+        progress: {
+          overall: { bytesDone: 2048, bytesTotal: 2048 },
+          overallEtaMs: null,
+          elapsedMs: 0,
+          perTask: [
+            { taskId: 10, bytesDone: 2048, bytesTotal: 2048, etaMs: null },
+          ],
+        },
+      });
       render(<Ledger />);
-      const row = screen.getByText("out_1.zip").closest("tr") as HTMLElement;
+      const row = screen.getByRole("row", { name: /out_1.zip/ });
       const cells = within(row).getAllByRole("cell");
-      expect(cells[2].className).toContain("whitespace-nowrap");
+      expect(cells[2].textContent).toBe("2.0 / 2.0 KB");
+      expect(
+        within(cells[3]).getByRole("button", {
+          name: "Copy path of out_1.zip",
+        }),
+      ).toBeTruthy();
     });
   });
 });
