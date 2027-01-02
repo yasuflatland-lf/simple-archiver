@@ -70,7 +70,7 @@ describe("RightCanvas", () => {
     const toolbar = screen.getByLabelText("Queue actions");
     const alert = screen.getByRole("alert");
     expect(toolbar.nextElementSibling).toBe(alert);
-    expect(alert.nextElementSibling?.contains(screen.getByRole("table"))).toBe(
+    expect(alert.nextElementSibling?.contains(screen.getByRole("grid"))).toBe(
       true,
     );
   });
