@@ -105,7 +105,7 @@ export function TaskList({ scrollContainerRef }: TaskListProps = {}) {
 
   if (items.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground py-4 text-center">
+      <p className="text-sm text-ink-muted py-4 text-center">
         No items yet — add files or folders to begin.
       </p>
     );
