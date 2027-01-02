@@ -443,7 +443,7 @@ impl ArchiveJob {
         self.mode
     }
 
-    /// Return this job's collision policy (used by Folder-mode placement).
+    /// Return the collision policy used by both output modes.
     pub fn conflict_policy(&self) -> ConflictPolicy {
         self.policy
     }

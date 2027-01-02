@@ -108,7 +108,7 @@ It ships as a single self-contained native application built with **Tauri 2** â€
 
 Auto-rename (the default) keeps the existing output and chooses a free name. Skip keeps the existing output and reports No change. Overwrite removes the existing output before writing its replacement.
 
-The setting applies to both modes. The selector appears only under Unarchive, which asks for confirmation before running with Overwrite. Switching back to Re-archive keeps the setting and can overwrite ZIP files without a confirmation prompt.
+The selector appears in the left rail in both Re-archive and Unarchive. Switching modes keeps your selection. If you select Overwrite, Run asks for confirmation before starting the job.
 
 ### Keyboard shortcuts
 

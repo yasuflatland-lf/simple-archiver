@@ -153,7 +153,7 @@ pub fn set_output_mode(
     Ok(draft.snapshot())
 }
 
-/// Set the draft's collision policy (Folder mode), returning the new snapshot.
+/// Set the collision policy for both output modes and return the updated draft snapshot.
 #[tauri::command]
 pub fn set_conflict_policy(
     state: State<'_, AppState>,

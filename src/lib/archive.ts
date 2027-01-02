@@ -67,8 +67,7 @@ export function setOutputMode(mode: OutputMode): Promise<DraftSnapshot> {
 }
 
 /**
- * Set the collision policy used when a Folder-mode extraction lands on an
- * existing destination folder (auto-rename / skip / overwrite).
+ * Set the collision policy for both output modes (auto-rename / skip / overwrite).
  * Returns the updated draft snapshot.
  */
 export function setConflictPolicy(
