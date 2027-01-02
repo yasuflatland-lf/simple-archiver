@@ -6,6 +6,8 @@ import { openPath } from "@/lib/reveal";
 import { resetJobStore, useJobStore } from "@/store/jobStore";
 
 import { CanvasToolbar } from "./CanvasToolbar";
+import { PlatformContext } from "./platform-context";
+import { RightCanvas } from "./RightCanvas";
 
 vi.mock("@/lib/reveal", () => ({ openPath: vi.fn() }));
 
@@ -46,6 +48,28 @@ beforeEach(() => {
     clearResults: vi.fn(),
   });
 });
+
+it.each(["mac", "other"] as const)(
+  "uses the %s platform context for toolbar drag regions",
+  (platform) => {
+    const { container } = render(
+      <PlatformContext.Provider value={platform}>
+        <RightCanvas />
+      </PlatformContext.Provider>,
+    );
+    const header = screen.getByLabelText("Queue actions");
+    expect(header.tagName).toBe("HEADER");
+    expect(header.hasAttribute("data-tauri-drag-region")).toBe(
+      platform === "mac",
+    );
+    expect(
+      container.querySelector("button[data-tauri-drag-region]"),
+    ).toBeNull();
+    if (platform === "other") {
+      expect(container.querySelector("[data-tauri-drag-region]")).toBeNull();
+    }
+  },
+);
 
 it("makes only the header and title layout box draggable", () => {
   const { container } = render(<CanvasToolbar draggable />);

@@ -36,6 +36,15 @@ describe("AppShell", () => {
     );
   }
 
+  it.each([
+    ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", "mac"],
+    ["Mozilla/5.0 (Windows NT 10.0; Win64; x64)", "other"],
+  ])("defaults the platform for %s to %s", (userAgent, platform) => {
+    vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(userAgent);
+    renderShell();
+    expect(screen.getByTestId("app-shell").dataset.platform).toBe(platform);
+  });
+
   it("reserves a separate drag band above the rail content and enables toolbar dragging on macOS", () => {
     render(
       <AppShell platform="mac" rail={<LeftRail />}>
