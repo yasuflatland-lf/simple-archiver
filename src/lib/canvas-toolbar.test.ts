@@ -73,6 +73,23 @@ describe("canvasToolbar", () => {
     } satisfies ToolbarModel);
   });
 
+  it("shows zero and disables Run after Clear even if the queue still reports ready", () => {
+    expect(
+      canvasToolbar({
+        ...queued,
+        phase: "empty",
+        itemCount: 4,
+        readiness: "ready",
+      }),
+    ).toEqual({
+      title: "Queue",
+      detail: "0",
+      hint: null,
+      actions: [action("add", "default"), action("run", "primary", true)],
+      showOverallProgress: false,
+    } satisfies ToolbarModel);
+  });
+
   it("enables Run without a hint when ready", () => {
     expect(canvasToolbar(queued)).toEqual({
       title: "Queue",
@@ -107,6 +124,7 @@ describe("canvasToolbar", () => {
         ...queued,
         phase: "running",
         itemCount: 1,
+        readiness: "choose-destination",
         overallPercent: 46,
         overallEtaMs: 65000,
       }),
@@ -150,6 +168,7 @@ describe("canvasToolbar", () => {
       canvasToolbar({
         ...queued,
         phase: "results",
+        readiness: "choose-destination",
         tally: { ...zero, succeeded: 3, failed: 1 },
       }),
     ).toEqual({
