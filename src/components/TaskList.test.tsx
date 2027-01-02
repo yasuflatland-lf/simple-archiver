@@ -597,7 +597,6 @@ describe("TaskList pointer reorder", () => {
     const [output, status] = screen.getAllByRole("separator");
     const wrapper = output.parentElement;
     expect(status.parentElement).toBe(wrapper);
-
     fireEvent.pointerDown(row);
     expect(wrapper?.style.pointerEvents).toBe("");
     fireEvent.pointerMove(row, { clientY: 6 });
