@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Ledger } from "@/components/Ledger";
@@ -78,8 +78,9 @@ describe("run → summary flow", () => {
 
     render(<Ledger />);
     expect(screen.getByText(/Succeeded\s*·\s*1/i)).toBeTruthy();
-    expect(screen.getByText("out_2.zip")).toBeTruthy();
-    expect(screen.getByText(/unrar error: boom/)).toBeTruthy();
+    const results = within(screen.getByRole("grid", { name: "Results" }));
+    expect(results.getByText("out_2.zip")).toBeTruthy();
+    expect(results.getByText(/unrar error: boom/)).toBeTruthy();
   });
 
   it("renders a no-path skipped result as No change without Copy", async () => {
