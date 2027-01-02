@@ -74,10 +74,20 @@ describe("LeftRail", () => {
     const policy = screen.getByRole("radiogroup", {
       name: "If a ZIP already exists",
     });
-    expect(screen.getByText("If a ZIP exists")).toBeTruthy();
+    const heading = screen.getByText("If a ZIP exists");
+    expect(
+      start.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(
       start.compareDocumentPosition(policy) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it("shows the folder conflict policy heading in folder mode", () => {
+    setMode("folder", "/out");
+    render(<LeftRail />);
+    expect(screen.getByText("If a folder exists")).toBeTruthy();
+    expect(screen.queryByText("If a ZIP exists")).toBeNull();
   });
 
   it("renders the conflict policy in folder mode and hides Naming/Start #", () => {
