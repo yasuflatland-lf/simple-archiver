@@ -85,8 +85,8 @@ It ships as a single self-contained native application built with **Tauri 2** �
   - **zip file** → extracted to a temporary workspace, then re-compressed into a standard Deflate zip.
   - **folder** → compressed into a zip directly.
 - **Unarchive** extracts each archive into a folder named after the archive. Folder inputs are skipped.
-- **Live per-item progress** — each active row shows byte counts, an ETA and, when space permits, a progress bar, updated asynchronously while the job runs.
-- **Overall progress** — a job-wide progress bar and ETA for all items combined in the toolbar. An em dash means the ETA is unknown.
+- **Live per-item progress** — during compression in Re-archive mode, each active row shows byte counts, an ETA and, when space permits, a progress bar.
+- **Overall progress** — in Re-archive mode, the toolbar shows a job-wide progress bar and ETA. An em dash means the ETA is unknown. In Unarchive mode, rows show no byte counts, ETA or progress bar, and the overall bar stays at 0%.
 - **Output directory** — pick one destination folder through the native OS picker; all outputs are written there. The app remembers your last chosen directory and, on first run, tries the OS Downloads folder. If neither is available, choose a folder in **Result preview**.
 - **Resilient by design** — a failed item never stops the others, and a run can be cancelled (compression stops at cancellation checkpoints and partial output / temp files are cleaned up).
 - **Results** show counts in the toolbar and group rows by outcome, with failures first. The four outcomes are **Failed**, **Cancelled**, **No change** (skipped) and **Succeeded**. Rows with a target path offer **Copy path**. **Open folder** opens the destination. **New batch** clears the queue and advances the start number by the number of results.

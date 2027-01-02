@@ -119,7 +119,7 @@ The **functional status tier** — `--status-{success,warning,danger}-foreground
 
 **Single mapping point — `statusVisual()` (`src/lib/status.ts`):** this is the ONE place that wires a **domain/summary outcome → user-facing label, icon and tone**. `src/components/status-tone.ts` maps tones to status foreground tokens. No other file should derive a label or colour from a `TaskStatus` or `JobSummaryDto` field directly.
 
-**`Ledger` is a pure projection of `JobSummaryDto.results`:** `CanvasToolbar` counts outcomes with `tallyOutcomes`; failure reasons are the verbatim strings passed in the DTO. No client-side recomputation or re-classification.
+**`Ledger` renders `JobSummaryDto.results`.** It reads source paths and item kinds from `draft.items` and output sizes from the last progress snapshot when available. `CanvasToolbar` counts outcomes with `tallyOutcomes`. Failure reasons are the verbatim strings passed in the DTO. The client never reclassifies outcomes.
 
 **Vocabulary unification (PR10):** the task-lifecycle terminal `TaskStatus::Completed` is tallied at the job-summary level as `succeeded` and shown in the UI as **"Succeeded"**; "Success" is no longer used anywhere. The four summary buckets `succeeded`, `skipped`, `cancelled` and `failed` appear as **Succeeded / No change / Cancelled / Failed**.
 
@@ -182,7 +182,7 @@ When populated, `previewNames` and `taskIdByIndex` are parallel arrays index-ali
 
 ### Progress bars and ETA display (PR9)
 
-Each `ProgressEvent` emitted on `archive://progress` carries two nullable fields: `overallEtaMs` (overall job ETA in milliseconds) and per-task `etaMs` (inside each entry of the `perTask` array). The frontend renders a shadcn `Progress` bar for the overall job in `CanvasToolbar`. `RunningStatus` shows byte counts and a `formatEta` string for active rows, plus a progress bar when space permits. Processing all bytes does not establish success. All ETA arithmetic — the sliding `ETA_WINDOW` moving-average — is owned entirely by Rust (`EtaEstimator` / `EtaTracker`); the TypeScript layer only formats milliseconds into a human-readable string and has no ETA logic of its own. Rust is the single source of truth for ETA.
+Each `ProgressEvent` emitted on `archive://progress` carries two nullable fields: `overallEtaMs` (overall job ETA in milliseconds) and per-task `etaMs` (inside each entry of the `perTask` array). The frontend renders a shadcn `Progress` bar for the overall job in `CanvasToolbar`. `RunningStatus` shows byte counts and a `formatEta` string for active rows, plus a progress bar when space permits. Only `ZipArchiver` reports byte progress, so Unarchive runs have none. Processing all bytes does not establish success. All ETA arithmetic — the sliding `ETA_WINDOW` moving-average — is owned entirely by Rust (`EtaEstimator` / `EtaTracker`); the TypeScript layer only formats milliseconds into a human-readable string and has no ETA logic of its own. Rust is the single source of truth for ETA.
 
 ### Result preview and smart default directory
 
