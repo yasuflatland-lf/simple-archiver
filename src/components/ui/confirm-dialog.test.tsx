@@ -26,6 +26,20 @@ describe("ConfirmDialog – open state", () => {
     expect(screen.queryByRole("dialog")).not.toBeNull();
   });
 
+  it("uses the outline cancel and default confirm variants", () => {
+    render(<ConfirmDialog {...baseProps} open />);
+    expect(
+      screen
+        .getByRole("button", { name: "Cancel" })
+        .getAttribute("data-variant"),
+    ).toBe("outline");
+    expect(
+      screen
+        .getByRole("button", { name: "Clear" })
+        .getAttribute("data-variant"),
+    ).toBe("default");
+  });
+
   it("displays title, description, confirmLabel, and cancelLabel", () => {
     render(<ConfirmDialog {...baseProps} open={true} />);
     expect(screen.getByText("Clear Queue")).toBeTruthy();
