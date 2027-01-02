@@ -408,7 +408,7 @@ describe("TaskList progress", () => {
     expect(screen.getByText(/12s/)).toBeTruthy();
   });
 
-  it("shows a human-readable byte caption beside the per-row bar", () => {
+  it("shows the active row byte count in a tooltip on the ETA", () => {
     useJobStore.setState({
       draft: {
         items: [{ path: "/tmp/a.rar", kind: "rar", outputStem: "a" }],
@@ -435,7 +435,7 @@ describe("TaskList progress", () => {
       },
     });
     render(<TaskList />);
-    expect(screen.getByText(/12\.4 \/ 19\.0 MB/)).toBeTruthy();
+    expect(screen.getByTitle("12.4 / 19.0 MB").textContent).toBe("8s");
   });
 });
 

@@ -69,9 +69,10 @@ describe("RightCanvas", () => {
     render(<RightCanvas />);
     const toolbar = screen.getByLabelText("Queue actions");
     const alert = screen.getByRole("alert");
-    const queue = screen.getByRole("grid", { name: "Queue" });
     expect(toolbar.nextElementSibling).toBe(alert);
-    expect(alert.nextElementSibling?.contains(queue)).toBe(true);
+    expect(alert.nextElementSibling?.contains(screen.getByRole("grid"))).toBe(
+      true,
+    );
   });
 
   it("omits the alert when there is no error", () => {

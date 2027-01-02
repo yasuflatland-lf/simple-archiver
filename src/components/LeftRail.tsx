@@ -38,10 +38,10 @@ function RailFrame({ children }: { children: ReactNode }) {
 }
 
 /**
- * The left rail contains the output settings. The mode toggle selects the
- * output format. The ResultPreview card shows the destination and output name
- * based on the mode-specific controls (zip naming and start number or folder
- * collision policy).
+ * The left rail: the fixed column of OUTPUT settings. It is a
+ * result-led layout — the mode toggle picks the output shape, the ResultPreview
+ * card is the visual anchor ("where + what will I get"), and the mode-specific
+ * controls (zip: naming + start number; folder: collision policy) feed it.
  *
  * The rail fills its resizable pane (width owned by AppShell). On a viewport too
  * short to fit, it scrolls internally; its content wrapper never collapses below
