@@ -70,7 +70,11 @@ export function CanvasToolbar() {
   useGlobalShortcuts({
     platform,
     handlers: {
-      run: run.requestRun,
+      run: () => {
+        // The modal Add menu traps focus and blocks the overwrite dialog.
+        if (document.querySelector('[role="menu"]')) return;
+        run.requestRun();
+      },
       addFiles: addFilesViaDialog,
       addFolders: addFoldersViaDialog,
     },

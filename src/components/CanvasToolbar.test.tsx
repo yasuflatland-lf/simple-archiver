@@ -236,6 +236,22 @@ it.each(["queued", "results"])(
   },
 );
 
+it("ignores Meta+Enter while the pointer-opened Add menu is open", () => {
+  useJobStore.setState((s) => ({
+    draft: { ...s.draft, outputMode: "folder", conflictPolicy: "overwrite" },
+  }));
+  render(<CanvasToolbar />);
+  fireEvent.pointerDown(button("Add"), { button: 0, ctrlKey: false });
+  const menu = screen.getByRole("menu");
+  expect(document.activeElement).toBe(menu);
+
+  fireEvent.keyDown(document.activeElement!, { key: "Enter", metaKey: true });
+
+  expect(screen.queryByRole("dialog", { hidden: true })).toBeNull();
+  expect(useJobStore.getState().runJob).not.toHaveBeenCalled();
+  expect(screen.getByRole("menu")).toBe(menu);
+});
+
 it("opens overwrite confirmation and ignores a second Meta+Enter", () => {
   useJobStore.setState((s) => ({
     draft: { ...s.draft, outputMode: "folder", conflictPolicy: "overwrite" },
