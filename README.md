@@ -1,8 +1,21 @@
+<div align="center">
+
+<img src="public/logo.svg" alt="simple-archiver app icon" width="72" height="72" />
+
 # simple-archiver
 
 [![CI](https://img.shields.io/github/actions/workflow/status/yasuflatland-lf/simple-archiver/ci.yml?branch=main&label=CI&logo=github)](https://github.com/yasuflatland-lf/simple-archiver/actions/workflows/ci.yml)
-[![backend coverage](https://img.shields.io/codecov/c/github/yasuflatland-lf/simple-archiver?flag=rust&label=backend%20coverage&logo=codecov)](https://codecov.io/gh/yasuflatland-lf/simple-archiver)
-[![frontend coverage](https://img.shields.io/codecov/c/github/yasuflatland-lf/simple-archiver?flag=frontend&label=frontend%20coverage&logo=codecov)](https://codecov.io/gh/yasuflatland-lf/simple-archiver)
+[![coverage](https://img.shields.io/codecov/c/github/yasuflatland-lf/simple-archiver/main?label=coverage&logo=codecov)](https://codecov.io/gh/yasuflatland-lf/simple-archiver)
+[![quality gate](https://img.shields.io/sonar/quality_gate/yasuflatland-lf_simple-archiver?server=https%3A%2F%2Fsonarcloud.io&label=quality%20gate&logo=sonarqubecloud)](https://sonarcloud.io/summary/new_code?id=yasuflatland-lf_simple-archiver)
+[![renovate](https://img.shields.io/badge/renovate-enabled-brightgreen?logo=renovate&logoColor=white)](https://github.com/yasuflatland-lf/simple-archiver/issues/58)
+[![website](https://img.shields.io/badge/website-simple--archiver-101113?logo=githubpages)](https://yasuflatland-lf.github.io/simple-archiver/)
+<br />
+[![total downloads](https://img.shields.io/github/downloads/yasuflatland-lf/simple-archiver/total?label=downloads@all&logo=github)](https://github.com/yasuflatland-lf/simple-archiver/releases)
+[![latest release downloads](https://img.shields.io/github/downloads/yasuflatland-lf/simple-archiver/latest/total?label=downloads@latest&logo=github)](https://github.com/yasuflatland-lf/simple-archiver/releases/latest)
+[![license](https://img.shields.io/github/license/yasuflatland-lf/simple-archiver?label=license&logo=github)](LICENSE)
+[![release](https://img.shields.io/github/v/release/yasuflatland-lf/simple-archiver?label=release&logo=github)](https://github.com/yasuflatland-lf/simple-archiver/releases/latest)
+
+</div>
 
 A native desktop app (Mac / Windows) that takes drag-and-dropped **rar files**, **zip files**, and **folders** and batch re-archives them into **zip** files following a single naming rule. rar and zip files are extracted and re-compressed to standard Deflate zip; folders are zipped as-is. You can also extract rar and zip files into folders.
 
