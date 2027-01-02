@@ -29,13 +29,13 @@ describe("list layout", () => {
     expect(ROW_PADDING_LEFT).toBe(16);
     expect(ROW_PADDING_RIGHT).toBe(10);
     expect(LIST_FIXED_WIDTH).toBe(162);
-    expect(SOURCE_MIN_WIDTH).toBe(120);
+    expect(SOURCE_MIN_WIDTH).toBe(80);
   });
 
   it("defines the resize limits and initial widths", () => {
     const specs: Record<ResizableColumn, ColumnSpec> = {
-      output: { defaultWidth: 160, minWidth: 80, maxWidth: 800 },
-      status: { defaultWidth: 132, minWidth: 72, maxWidth: 800 },
+      output: { defaultWidth: 160, minWidth: 56, maxWidth: 800 },
+      status: { defaultWidth: 132, minWidth: 48, maxWidth: 800 },
     };
     expect(LIST_COLUMNS).toEqual(specs);
     expect(defaultColumnWidths()).toEqual({ output: 160, status: 132 });
@@ -43,17 +43,17 @@ describe("list layout", () => {
 
   it("places output and status after the flexible source track", () => {
     expect(gridTemplate({ output: 160, status: 132 })).toBe(
-      "16px 14px minmax(120px, 1fr) 160px 132px 56px",
+      "16px 14px minmax(80px, 1fr) 160px 132px 56px",
     );
     expect(gridTemplate({ output: 86, status: 99 })).toBe(
-      "16px 14px minmax(120px, 1fr) 86px 99px 56px",
+      "16px 14px minmax(80px, 1fr) 86px 99px 56px",
     );
   });
 });
 
 describe("clampColumnWidth", () => {
   it("rounds to pixels within the column limits", () => {
-    expect(clampColumnWidth("output", 10)).toBe(80);
+    expect(clampColumnWidth("output", 10)).toBe(56);
     expect(clampColumnWidth("output", 9999)).toBe(800);
     expect(clampColumnWidth("output", 150.6)).toBe(151);
   });
@@ -67,7 +67,7 @@ describe("clampColumnWidth", () => {
 describe("fitColumnWidths", () => {
   const wanted: ColumnWidths = Object.freeze({ output: 160, status: 132 });
 
-  it.each([800, 574])("keeps the requested widths at %ipx", (available) => {
+  it.each([800, 534])("keeps the requested widths at %ipx", (available) => {
     expect(fitColumnWidths(available, wanted)).toEqual({
       widths: wanted,
       showInlineProgress: true,
@@ -76,29 +76,29 @@ describe("fitColumnWidths", () => {
 
   it.each([500, 500.9])("shrinks output first at %fpx", (available) => {
     expect(fitColumnWidths(available, wanted)).toEqual({
-      widths: { output: 86, status: 132 },
+      widths: { output: 126, status: 132 },
       showInlineProgress: true,
     });
   });
 
-  it.each([460, 460.9])(
+  it.each([396, 396.9])(
     "shrinks status after output reaches its minimum at %fpx",
     (available) => {
       expect(fitColumnWidths(available, wanted)).toEqual({
-        widths: { output: 80, status: 98 },
+        widths: { output: 56, status: 98 },
         showInlineProgress: true,
       });
     },
   );
 
   it.each([
-    [434, true],
-    [430, false],
+    [346, true],
+    [345, false],
   ] as const)(
     "hides progress only when the minimum widths exceed %ipx of row space",
     (available, showInlineProgress) => {
       const expected: FittedColumns = {
-        widths: { output: 80, status: 72 },
+        widths: { output: 56, status: 48 },
         showInlineProgress,
       };
       expect(fitColumnWidths(available, wanted)).toEqual(expected);
@@ -107,15 +107,15 @@ describe("fitColumnWidths", () => {
 
   it("clamps requested widths before allocating space", () => {
     expect(fitColumnWidths(1200, { output: 10, status: 9999 })).toEqual({
-      widths: { output: 80, status: 800 },
+      widths: { output: 56, status: 800 },
       showInlineProgress: true,
     });
     expect(fitColumnWidths(1200, { output: 9999, status: 10 })).toEqual({
-      widths: { output: 800, status: 72 },
+      widths: { output: 800, status: 48 },
       showInlineProgress: true,
     });
-    expect(fitColumnWidths(500, { output: 160, status: 10 })).toEqual({
-      widths: { output: 146, status: 72 },
+    expect(fitColumnWidths(436, { output: 160, status: 10 })).toEqual({
+      widths: { output: 146, status: 48 },
       showInlineProgress: true,
     });
   });
