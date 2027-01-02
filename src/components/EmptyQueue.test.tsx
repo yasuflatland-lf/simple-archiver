@@ -23,11 +23,18 @@ describe("EmptyQueue", () => {
     expect(screen.getByRole("button", { name: /add folder/i })).toBeTruthy();
   });
 
-  it("styles from tokens (dashed border via border-border)", () => {
+  it("groups the drop instructions and browse actions in the empty queue", () => {
     render(<EmptyQueue />);
     const zone = screen.getByTestId("empty-queue");
-    expect(zone.className).toContain("border-border");
-    expect(zone.className).toContain("text-muted-foreground");
+    expect(
+      zone.contains(screen.getByText(/drag .* drop files or folders/i)),
+    ).toBe(true);
+    expect(
+      zone.contains(screen.getByRole("button", { name: /add files/i })),
+    ).toBe(true);
+    expect(
+      zone.contains(screen.getByRole("button", { name: /add folder/i })),
+    ).toBe(true);
   });
 
   it("shows a decorative drop glyph (aria-hidden svg)", () => {

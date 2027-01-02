@@ -34,10 +34,12 @@ describe("PaneSeparator", () => {
     expect(separator.hasAttribute("tabindex")).toBe(false);
   });
 
-  it("shows the col-resize affordance", () => {
-    render(<PaneSeparator isDragging={false} {...baseProps()} />);
-    expect(screen.getByRole("separator").className).toContain(
-      "cursor-col-resize",
+  it("clears the dragging marker when a drag ends", () => {
+    const props = baseProps();
+    const { rerender } = render(<PaneSeparator isDragging={true} {...props} />);
+    rerender(<PaneSeparator isDragging={false} {...props} />);
+    expect(screen.getByRole("separator").hasAttribute("data-dragging")).toBe(
+      false,
     );
   });
 

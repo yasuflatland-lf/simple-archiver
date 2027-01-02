@@ -48,24 +48,21 @@ describe("AppShell", () => {
     expect(screen.queryByRole("banner")).toBeNull();
   });
 
-  it("lays the body out as a flex row of rail then canvas", () => {
+  it("places the rail before the canvas inside the body", () => {
     renderShell();
     const body = screen.getByTestId("app-body");
-    expect(body.className).toContain("flex");
-    expect(body.className).toContain("flex-row");
-    expect(body.className).toContain("min-h-0");
-    // The rail comes before the canvas in the DOM order.
-    const railIndex = body.innerHTML.indexOf("RAIL");
-    const canvasIndex = body.innerHTML.indexOf("CANVAS");
-    expect(railIndex).toBeGreaterThanOrEqual(0);
-    expect(railIndex).toBeLessThan(canvasIndex);
+    const rail = screen.getByTestId("rail-pane");
+    expect(body.firstElementChild).toBe(rail);
+    expect(rail.contains(screen.getByText("RAIL"))).toBe(true);
+    expect(body.lastElementChild).toBe(screen.getByText("CANVAS"));
   });
 
-  it("composes from tokens, not raw colors", () => {
+  it("keeps the footer outside the two-pane body in the shell", () => {
     renderShell();
     const shell = screen.getByTestId("app-shell");
-    expect(shell.className).toContain("bg-background");
-    expect(shell.className).toContain("text-foreground");
+    const body = screen.getByTestId("app-body");
+    expect(body.parentElement).toBe(shell);
+    expect(body.nextElementSibling).toBe(screen.getByRole("contentinfo"));
   });
 
   it("omits the banner region when no banner is provided", () => {
