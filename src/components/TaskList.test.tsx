@@ -11,8 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetJobStore, useJobStore } from "@/store/jobStore";
 
-import type { ColumnContentMeasurer } from "./column-measure";
-import { COLUMN_BY_KEY, TASK_COLUMNS } from "./task-columns";
+import { domListMeasurer } from "./list/list-measure";
 import { TaskList } from "./TaskList";
 
 beforeEach(() => {
@@ -35,14 +34,8 @@ function makeItems(n: number) {
 // Rendering
 // ---------------------------------------------------------------------------
 
-function itemRows() {
-  return screen
-    .getAllByRole("row")
-    .filter((row) => row.hasAttribute("data-row-index"));
-}
-
 describe("TaskList rendering", () => {
-  it("renders sequence numbers, basenames, kind badges, and preview names", () => {
+  it("renders sequence numbers, basenames, kind icons, and preview names", () => {
     useJobStore.setState({
       draft: {
         items: [
@@ -69,16 +62,21 @@ describe("TaskList rendering", () => {
 
     render(<TaskList />);
 
-    const grid = screen.getByRole("grid", { name: /^Queue\b/ });
+    const grid = screen.getByRole("grid", { name: "Queue" });
     expect(grid.getAttribute("aria-multiselectable")).toBe("true");
-    const rows = itemRows();
+    expect(screen.queryByRole("columnheader")).toBeNull();
+    const rows = within(grid).getAllByRole("row");
     expect(rows).toHaveLength(3);
     rows.forEach((row, i) => {
-      expect(within(row).getByText(String(i + 1))).toBeTruthy();
-      expect(within(row).getByText(["folder", "rar", "zip"][i])).toBeTruthy();
+      const cells = within(row).getAllByRole("gridcell");
+      expect(cells[0].textContent).toBe(["01", "02", "03"][i]);
+      expect(
+        within(cells[1]).getByLabelText(i === 0 ? "Folder" : "Archive"),
+      ).toBeTruthy();
       const name = ["folder1", "archive.rar", "photos.zip"][i];
-      expect(within(row).getByText(name)).toBeTruthy();
-      expect(within(row).getByText(`out_00${i + 1}.zip`)).toBeTruthy();
+      expect(cells[2].textContent).toBe(name);
+      expect(cells[3].textContent).toBe(`out_00${i + 1}.zip`);
+      expect(cells[4].textContent).toBe("");
       for (const label of [
         "Move up",
         "Move down",
@@ -92,7 +90,7 @@ describe("TaskList rendering", () => {
   it("selects a row, adds a row with Cmd and extends a range with Shift", () => {
     installReorderingStore(4);
     render(<TaskList />);
-    const rows = itemRows();
+    const rows = screen.getAllByRole("row");
     const selected = () => screen.getAllByRole("row", { selected: true });
     fireEvent.click(rows[0]);
     expect(selected()).toEqual([rows[0]]);
@@ -101,24 +99,6 @@ describe("TaskList rendering", () => {
     fireEvent.click(rows[0]);
     fireEvent.click(rows[2], { shiftKey: true });
     expect(selected()).toEqual(rows.slice(0, 3));
-  });
-
-  it("labels the last column header 'Actions'", () => {
-    useJobStore.setState({
-      draft: {
-        items: makeItems(1),
-        namingTemplate: null,
-        startNumber: 1,
-        outputDir: null,
-        outputMode: "zip",
-        conflictPolicy: "autoRename",
-      },
-      previewNames: [],
-    });
-
-    render(<TaskList />);
-
-    expect(screen.getByRole("columnheader", { name: "Actions" })).toBeTruthy();
   });
 
   it("renders empty state message when items list is empty", () => {
@@ -160,7 +140,7 @@ describe("TaskList rendering", () => {
     expect(screen.getByText("test.rar")).toBeTruthy();
 
     // Output cell must be empty (guards the previewNames[i] ?? "" fallback)
-    const outputCell = screen.getByTestId("output-cell-0");
+    const outputCell = screen.getAllByRole("gridcell")[3];
     expect(outputCell.textContent).toBe("");
   });
 });
@@ -339,60 +319,36 @@ describe("TaskList keyboard reorder", () => {
 // ---------------------------------------------------------------------------
 
 describe("TaskList status", () => {
-  it("shows Waiting when not running and no summary", () => {
+  it("shows a bar only for active rows and never implies success", () => {
+    installReorderingStore(3);
     useJobStore.setState({
-      draft: {
-        items: makeItems(2),
-        namingTemplate: null,
-        startNumber: 1,
-        outputDir: null,
-        outputMode: "zip",
-        conflictPolicy: "autoRename",
-      },
-      previewNames: [],
-      running: false,
-      summary: null,
-      progress: null,
-    });
-
-    render(<TaskList />);
-
-    expect(screen.getAllByText("Waiting").length).toBe(2);
-  });
-
-  it("shows a progress bar (not bytes text) when running and progress.perTask[i] exists", () => {
-    useJobStore.setState({
-      draft: {
-        items: makeItems(2),
-        namingTemplate: null,
-        startNumber: 1,
-        outputDir: null,
-        outputMode: "zip",
-        conflictPolicy: "autoRename",
-      },
-      previewNames: [],
       running: true,
       progress: {
-        overall: { bytesDone: 512, bytesTotal: 1024 },
+        overall: { bytesDone: 150, bytesTotal: 300 },
         overallEtaMs: null,
-        perTask: [
-          { taskId: 0, bytesDone: 256, bytesTotal: 512, etaMs: null },
-          { taskId: 1, bytesDone: 100, bytesTotal: 200, etaMs: null },
-        ],
+        perTask: [0, 50, 100].map((bytesDone, taskId) => ({
+          taskId,
+          bytesDone,
+          bytesTotal: 100,
+          etaMs: null,
+        })),
         elapsedMs: 500,
       },
-      summary: null,
     });
-
     render(<TaskList />);
-
-    // Progress bars replace the raw bytes text when running with perTask data.
-    expect(screen.getAllByRole("progressbar").length).toBe(2);
-    expect(screen.queryByText("256 / 512 bytes")).toBeNull();
-    expect(screen.queryByText("100 / 200 bytes")).toBeNull();
+    const [pending, active, finished] = screen.getAllByRole("row");
+    expect(within(pending).queryByRole("progressbar")).toBeNull();
+    expect(
+      within(active).getByRole("progressbar").getAttribute("aria-valuenow"),
+    ).toBe("50");
+    expect(within(finished).queryByRole("progressbar")).toBeNull();
+    expect(within(finished).getAllByRole("gridcell")[4].textContent).toBe(
+      "100 / 100 B",
+    );
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("shows Processing when running but no matching perTask entry", () => {
+  it("leaves status empty when running but no matching perTask entry", () => {
     useJobStore.setState({
       draft: {
         items: makeItems(2),
@@ -415,65 +371,9 @@ describe("TaskList status", () => {
 
     render(<TaskList />);
 
-    expect(screen.getAllByText("Processing").length).toBe(2);
-  });
-
-  it("classifies Succeeded / Cancelled / Failed via taskIdByIndex", () => {
-    useJobStore.setState({
-      draft: {
-        items: makeItems(3),
-        namingTemplate: null,
-        startNumber: 1,
-        outputDir: null,
-        outputMode: "zip",
-        conflictPolicy: "autoRename",
-      },
-      previewNames: [],
-      running: false,
-      progress: null,
-      taskIdByIndex: [10, 11, 12],
-      summary: {
-        succeeded: [10],
-        skipped: [],
-        cancelled: [11],
-        failed: [{ taskId: 12, reason: "boom" }],
-        results: [],
-      },
-    });
-
-    render(<TaskList />);
-
-    expect(screen.getByText("Succeeded")).toBeTruthy();
-    expect(screen.getByText("Cancelled")).toBeTruthy();
-    expect(screen.getByText("Failed: boom")).toBeTruthy();
-  });
-
-  it("shows Done when summary exists but taskIdByIndex is empty", () => {
-    useJobStore.setState({
-      draft: {
-        items: makeItems(1),
-        namingTemplate: null,
-        startNumber: 1,
-        outputDir: null,
-        outputMode: "zip",
-        conflictPolicy: "autoRename",
-      },
-      previewNames: [],
-      running: false,
-      progress: null,
-      taskIdByIndex: [],
-      summary: {
-        succeeded: [],
-        skipped: [],
-        cancelled: [],
-        failed: [],
-        results: [],
-      },
-    });
-
-    render(<TaskList />);
-
-    expect(screen.getByText("Done")).toBeTruthy();
+    for (const row of screen.getAllByRole("row")) {
+      expect(within(row).getAllByRole("gridcell")[4].textContent).toBe("");
+    }
   });
 });
 
@@ -508,65 +408,7 @@ describe("TaskList progress", () => {
     expect(screen.getByText(/12s/)).toBeTruthy();
   });
 
-  it("shows the summary status after the job finishes", () => {
-    useJobStore.setState({
-      draft: {
-        items: [{ path: "/tmp/a.rar", kind: "rar", outputStem: "a" }],
-        namingTemplate: null,
-        startNumber: 1,
-        outputDir: null,
-        outputMode: "zip",
-        conflictPolicy: "autoRename",
-      },
-      previewNames: ["out1.zip"],
-      running: false,
-      taskIdByIndex: [1],
-      summary: {
-        succeeded: [1],
-        skipped: [],
-        cancelled: [],
-        failed: [],
-        results: [],
-      },
-    });
-
-    render(<TaskList />);
-
-    expect(screen.getByText("Succeeded")).toBeTruthy();
-  });
-
-  it("disables reorder buttons while a job is running", () => {
-    useJobStore.setState({
-      draft: {
-        items: makeItems(3),
-        namingTemplate: null,
-        startNumber: 1,
-        outputDir: null,
-        outputMode: "zip",
-        conflictPolicy: "autoRename",
-      },
-      previewNames: [],
-      running: true,
-      progress: {
-        overall: { bytesDone: 0, bytesTotal: 0 },
-        overallEtaMs: null,
-        perTask: [],
-        elapsedMs: 0,
-      },
-    });
-    render(<TaskList />);
-    const up = screen.getAllByRole("button", {
-      name: /move up/i,
-    }) as HTMLButtonElement[];
-    const down = screen.getAllByRole("button", {
-      name: /move down/i,
-    }) as HTMLButtonElement[];
-    // Every reorder control is disabled while running, regardless of position.
-    expect(up.every((b) => b.disabled)).toBe(true);
-    expect(down.every((b) => b.disabled)).toBe(true);
-  });
-
-  it("shows a human-readable byte caption under the per-row bar", () => {
+  it("shows a human-readable byte caption beside the per-row bar", () => {
     useJobStore.setState({
       draft: {
         items: [{ path: "/tmp/a.rar", kind: "rar", outputStem: "a" }],
@@ -622,9 +464,8 @@ describe("TaskList pointer reorder", () => {
     });
   }
 
-  // The grip handle that starts a drag for the row at `index`.
-  function handle(index: number) {
-    return screen.getByTestId(`reorder-handle-${index}`);
+  function bodyRows() {
+    return screen.getAllByRole("row");
   }
 
   // jsdom has no layout, so getBoundingClientRect returns zeros. Stub a row's rect
@@ -648,21 +489,12 @@ describe("TaskList pointer reorder", () => {
   // Pointer Y in the BOTTOM half of a row whose rect starts at `top`.
   const bottomHalf = (top: number) => top + 16;
 
-  it("exposes an enabled drag handle for each item row when idle", () => {
-    setItems(3);
-    render(<TaskList />);
-
-    for (let i = 0; i < 3; i++) {
-      expect(handle(i).getAttribute("data-disabled")).toBeNull();
-    }
-  });
-
   it("reorders a row downward when dropped on the lower half of a lower row", () => {
     const reorder = vi.fn().mockResolvedValue(undefined);
     setItems(3, { reorder });
     render(<TaskList />);
 
-    const rows = itemRows();
+    const rows = bodyRows();
     stubRect(rows[2], 40);
     fireEvent.pointerDown(rows[0]);
     // Bottom half of the last row -> gap = 3 (after last). from=0 -> to=2.
@@ -677,7 +509,7 @@ describe("TaskList pointer reorder", () => {
     setItems(3, { reorder });
     render(<TaskList />);
 
-    const rows = itemRows();
+    const rows = bodyRows();
     stubRect(rows[0], 0);
     fireEvent.pointerDown(rows[2], { clientY: 50 });
     // Top half of the first row -> gap = 0. from=2, gap<=from -> to=0.
@@ -692,7 +524,7 @@ describe("TaskList pointer reorder", () => {
     setItems(3, { reorder });
     render(<TaskList />);
 
-    const rows = itemRows();
+    const rows = bodyRows();
     fireEvent.pointerDown(rows[1], { clientY: 30 });
     fireEvent.pointerMove(rows[1], { clientY: 38 });
     fireEvent.pointerUp(rows[1]);
@@ -704,7 +536,7 @@ describe("TaskList pointer reorder", () => {
     setItems(3);
     render(<TaskList />);
 
-    const rows = itemRows();
+    const rows = bodyRows();
     stubRect(rows[2], 40);
     fireEvent.pointerDown(rows[0]);
     fireEvent.pointerMove(rows[2], { clientY: topHalf(40) });
@@ -720,9 +552,9 @@ describe("TaskList pointer reorder", () => {
     setItems(3);
     render(<TaskList />);
 
-    const rows = itemRows();
-    // Pressing the grip arms the drag immediately, so the row is "picked up".
-    fireEvent.pointerDown(handle(0));
+    const rows = bodyRows();
+    fireEvent.pointerDown(rows[0]);
+    fireEvent.pointerMove(rows[0], { clientY: 6 });
 
     expect(rows[0].getAttribute("data-dragging")).toBe("true");
     expect(rows[1].hasAttribute("data-dragging")).toBe(false);
@@ -733,7 +565,7 @@ describe("TaskList pointer reorder", () => {
     setItems(3);
     render(<TaskList />);
 
-    const rows = itemRows();
+    const rows = bodyRows();
     stubRect(rows[1], 20);
     // Drag row 0 and hover the upper half of row 1.
     fireEvent.pointerDown(rows[0]);
@@ -750,7 +582,7 @@ describe("TaskList pointer reorder", () => {
     setItems(3);
     render(<TaskList />);
 
-    const rows = itemRows();
+    const rows = bodyRows();
     stubRect(rows[2], 40);
     fireEvent.pointerDown(rows[0]);
     fireEvent.pointerMove(rows[2], { clientY: bottomHalf(40) });
@@ -762,13 +594,13 @@ describe("TaskList pointer reorder", () => {
     setItems(3);
     render(<TaskList />);
 
-    const rows = itemRows();
+    const rows = bodyRows();
     stubRect(rows[2], 40);
     fireEvent.pointerDown(rows[0]);
     fireEvent.pointerMove(rows[2], { clientY: topHalf(40) });
     fireEvent.pointerUp(document.body);
 
-    const after = itemRows();
+    const after = bodyRows();
     expect(after[0].getAttribute("data-dragging")).toBeNull();
     expect(after[2].getAttribute("data-drop-edge")).toBeNull();
   });
@@ -787,9 +619,7 @@ describe("TaskList pointer reorder", () => {
     });
     render(<TaskList />);
 
-    expect(handle(0).getAttribute("data-disabled")).toBe("true");
-
-    const rows = itemRows();
+    const rows = bodyRows();
     fireEvent.pointerDown(rows[0]);
     fireEvent.pointerMove(rows[2], { clientY: 56 });
     fireEvent.pointerUp(rows[2]);
@@ -797,25 +627,12 @@ describe("TaskList pointer reorder", () => {
     expect(reorder).not.toHaveBeenCalled();
   });
 
-  it("renders the grip in a dedicated leading drag column", () => {
-    setItems(2);
-    render(<TaskList />);
-
-    // The drag column is first in the model and the first <col>/<td>.
-    expect(TASK_COLUMNS[0].key).toBe("drag");
-
-    const firstRow = itemRows()[0];
-    const firstCell = firstRow.querySelector("td");
-    // The grip lives in the first cell of each row.
-    expect(firstCell?.contains(handle(0))).toBe(true);
-  });
-
   it("reorders when the row body is dragged past the threshold", () => {
     const reorder = vi.fn().mockResolvedValue(undefined);
     setItems(3, { reorder });
     render(<TaskList />);
 
-    const rows = itemRows();
+    const rows = bodyRows();
     stubRect(rows[2], 40);
     // Press the row body, then move well past 5px to arm + drop.
     fireEvent.pointerDown(rows[0], { clientX: 0, clientY: 0 });
@@ -830,7 +647,7 @@ describe("TaskList pointer reorder", () => {
     setItems(3, { reorder });
     render(<TaskList />);
 
-    const rows = itemRows();
+    const rows = bodyRows();
     stubRect(rows[1], 20);
     fireEvent.pointerDown(rows[0], { clientX: 0, clientY: 0 });
     // Move only 3px — below DRAG_THRESHOLD_PX (5).
@@ -845,7 +662,7 @@ describe("TaskList pointer reorder", () => {
     setItems(3, { reorder });
     render(<TaskList />);
 
-    const rows = itemRows();
+    const rows = bodyRows();
     stubRect(rows[2], 40);
     // Press the 'Move down' button, then move the pointer over a far row.
     const moveDown = within(rows[0]).getByLabelText("Move down");
@@ -860,20 +677,19 @@ describe("TaskList pointer reorder", () => {
     setItems(3);
     render(<TaskList />);
 
-    const rows = itemRows();
+    const rows = bodyRows();
     for (const row of rows) {
       expect(row.getAttribute("aria-roledescription")).toBe("draggable item");
     }
   });
 
-  it("offers an enabled grip on every idle row without marking a drag", () => {
+  it("leaves idle rows without drag markers", () => {
     setItems(3);
     render(<TaskList />);
 
-    const rows = itemRows();
+    const rows = bodyRows();
     expect(rows).toHaveLength(3);
-    rows.forEach((row, index) => {
-      expect(handle(index).hasAttribute("data-disabled")).toBe(false);
+    rows.forEach((row) => {
       expect(row.hasAttribute("data-dragging")).toBe(false);
       expect(row.hasAttribute("data-drop-edge")).toBe(false);
     });
@@ -883,7 +699,7 @@ describe("TaskList pointer reorder", () => {
     setItems(3);
     render(<TaskList />);
 
-    const rows = itemRows();
+    const rows = bodyRows();
     stubRect(rows[0], 0);
     stubRect(rows[2], 40);
     fireEvent.pointerDown(rows[1], { clientY: 30 });
@@ -912,7 +728,7 @@ describe("TaskList pointer reorder", () => {
     setItems(3);
     render(<TaskList />);
 
-    const rows = itemRows();
+    const rows = bodyRows();
     stubRect(rows[1], 20);
 
     fireEvent.pointerDown(rows[0]);
@@ -934,7 +750,7 @@ describe("TaskList pointer reorder", () => {
     setItems(3);
     render(<TaskList />);
 
-    const rows = itemRows();
+    const rows = bodyRows();
     stubRect(rows[2], 40);
     fireEvent.pointerDown(rows[0]);
     fireEvent.pointerMove(rows[2], { clientY: topHalf(40) });
@@ -946,7 +762,7 @@ describe("TaskList pointer reorder", () => {
     // Simulate an OS-level pointer cancel (bubbles up to window).
     fireEvent.pointerCancel(document.body);
 
-    const after = itemRows();
+    const after = bodyRows();
     // Both dragging and drop-edge flags must be cleared after cancel.
     expect(after[0].getAttribute("data-dragging")).toBeNull();
     expect(after[2].getAttribute("data-drop-edge")).toBeNull();
@@ -963,7 +779,7 @@ describe("TaskList pointer reorder", () => {
     });
     render(<TaskList />);
 
-    const rows = itemRows();
+    const rows = bodyRows();
     stubRect(rows[2], 40);
     // Drag a row that belongs to the selection; drop after the last row (gap=3).
     fireEvent.pointerDown(rows[0]);
@@ -986,7 +802,7 @@ describe("TaskList pointer reorder", () => {
     });
     render(<TaskList />);
 
-    const rows = itemRows();
+    const rows = bodyRows();
     stubRect(rows[0], 0);
     // Drag a NON-selected row -> single-row behavior, selection untouched.
     fireEvent.pointerDown(rows[2], { clientY: 50 });
@@ -1152,137 +968,47 @@ describe("TaskList column resize", () => {
     });
   }
 
-  // The <col> at the same ordinal as `key` in TASK_COLUMNS.
-  function colWidth(container: HTMLElement, key: string) {
-    const index = TASK_COLUMNS.findIndex((c) => c.key === key);
-    const cols = container.querySelectorAll("col");
-    return (cols[index] as HTMLElement).style.width;
-  }
+  afterEach(() => vi.restoreAllMocks());
 
-  it("renders a colgroup with each column at its default width", () => {
-    setItems(1);
-    const { container } = render(<TaskList />);
-
-    const cols = container.querySelectorAll("col");
-    expect(cols.length).toBe(TASK_COLUMNS.length);
-    expect(colWidth(container, "source")).toBe(
-      `${COLUMN_BY_KEY.source.defaultWidth}px`,
-    );
-    expect(colWidth(container, "kind")).toBe(
-      `${COLUMN_BY_KEY.kind.defaultWidth}px`,
-    );
+  it("resizes output on every row when its separator moves left", () => {
+    setItems(2);
+    render(<TaskList />);
+    expect(screen.getAllByRole("separator")).toHaveLength(2);
+    const handle = screen.getByRole("separator", {
+      name: "Resize output column",
+    });
+    fireEvent.pointerDown(handle, { clientX: 100 });
+    fireEvent.pointerMove(handle, { clientX: 60, buttons: 1 });
+    fireEvent.pointerUp(handle);
+    for (const row of screen.getAllByRole("row")) {
+      expect(row.style.gridTemplateColumns).toContain("200px");
+    }
   });
 
-  it("renders resize handles only for the resizable columns", () => {
+  it("fits on mount and count changes, preserving a drag until double-click", () => {
+    const measure = vi
+      .spyOn(domListMeasurer, "measure")
+      .mockImplementation((_, column) => (column === "output" ? 180 : null));
     setItems(1);
     render(<TaskList />);
-
-    const resizable = TASK_COLUMNS.filter((c) => c.resizable);
-    expect(screen.getAllByRole("separator").length).toBe(resizable.length);
-
-    // Fixed columns carry no handle.
-    expect(screen.queryByTestId("column-resize-index")).toBeNull();
-    expect(screen.queryByTestId("column-resize-actions")).toBeNull();
-    // Resizable columns do.
-    expect(screen.getByTestId("column-resize-source")).toBeTruthy();
-    expect(
-      screen.getByRole("separator", { name: "Resize Source column" }),
-    ).toBeTruthy();
-  });
-
-  it("widens the Source column when its handle is dragged right", () => {
-    setItems(1);
-    const { container } = render(<TaskList />);
-
-    expect(colWidth(container, "source")).toBe(
-      `${COLUMN_BY_KEY.source.defaultWidth}px`,
+    const template = () =>
+      screen.getAllByRole("row")[0].style.gridTemplateColumns;
+    expect(template()).toContain("188px");
+    measure.mockImplementation((_, column) =>
+      column === "output" ? 220 : null,
     );
-
-    const handle = screen.getByTestId("column-resize-source");
-    fireEvent.pointerDown(handle, { clientX: 100, buttons: 1, pointerId: 1 });
-    expect(handle.getAttribute("data-dragging")).toBe("true");
-
-    fireEvent.pointerMove(handle, { clientX: 180, buttons: 1, pointerId: 1 });
-    expect(colWidth(container, "source")).toBe(
-      `${COLUMN_BY_KEY.source.defaultWidth + 80}px`,
-    );
-
-    fireEvent.pointerUp(handle, { clientX: 180, buttons: 1, pointerId: 1 });
-    expect(handle.getAttribute("data-dragging")).toBeNull();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Column content-fit
-// ---------------------------------------------------------------------------
-
-describe("TaskList column content-fit", () => {
-  function seedItems(n: number) {
-    useJobStore.setState({
-      draft: {
-        items: makeItems(n),
-        namingTemplate: null,
-        startNumber: 1,
-        outputDir: null,
-        outputMode: "zip",
-        conflictPolicy: "autoRename",
-      },
-      previewNames: [],
+    act(() => setItems(2));
+    expect(template()).toContain("228px");
+    const handle = screen.getByRole("separator", {
+      name: "Resize output column",
     });
-  }
-
-  function colWidth(container: HTMLElement, key: string) {
-    const index = TASK_COLUMNS.findIndex((c) => c.key === key);
-    const cols = container.querySelectorAll("col");
-    return (cols[index] as HTMLElement).style.width;
-  }
-
-  // A measurer whose Source result is whatever `read()` returns at call time, so
-  // a test can change the measured width between renders/interactions. Robust to
-  // the measurer being called more than once per fit.
-  function sourceMeasurer(read: () => number | null): ColumnContentMeasurer {
-    return {
-      measure: (_table, columnIndex) =>
-        TASK_COLUMNS[columnIndex].key === "source" ? read() : null,
-    };
-  }
-
-  it("auto-fits resizable columns to their measured content width on mount", () => {
-    seedItems(2);
-    const measurer = sourceMeasurer(() => 250);
-    const { container } = render(<TaskList measurer={measurer} />);
-    // Default Source width is 360; 250 proves the mount auto-fit ran.
-    expect(colWidth(container, "source")).toBe("250px");
-  });
-
-  it("re-fits columns when the item set changes", () => {
-    let width = 250;
-    const measurer = sourceMeasurer(() => width);
-    seedItems(2);
-    const { container } = render(<TaskList measurer={measurer} />);
-    expect(colWidth(container, "source")).toBe("250px");
-
-    // Adding an item re-runs the fit, picking up the new measured width.
-    width = 320;
-    act(() => {
-      useJobStore.setState((s) => ({
-        draft: { ...s.draft, items: makeItems(3) },
-      }));
-    });
-    expect(colWidth(container, "source")).toBe("320px");
-  });
-
-  it("fits a column to content when its resize handle is double-clicked", () => {
-    let width = 250;
-    const measurer = sourceMeasurer(() => width);
-    seedItems(2);
-    const { container } = render(<TaskList measurer={measurer} />);
-    expect(colWidth(container, "source")).toBe("250px");
-
-    // Double-clicking the handle re-fits to the now-narrower content width.
-    width = 180;
-    fireEvent.doubleClick(screen.getByTestId("column-resize-source"));
-    expect(colWidth(container, "source")).toBe("180px");
+    fireEvent.pointerDown(handle, { clientX: 100 });
+    fireEvent.pointerMove(handle, { clientX: 60, buttons: 1 });
+    fireEvent.pointerUp(handle);
+    act(() => setItems(3));
+    expect(template()).toContain("268px");
+    fireEvent.doubleClick(handle);
+    expect(template()).toContain("228px");
   });
 });
 
@@ -1418,9 +1144,7 @@ describe("TaskList reorder feedback", () => {
     });
 
     // archive1.rar (was row 0) is now at row 1 and flagged just-moved.
-    const movedRow = screen
-      .getByText("archive1.rar")
-      .closest("[data-row-index]");
+    const movedRow = screen.getByText("archive1.rar").closest('[role="row"]');
     expect(movedRow?.getAttribute("data-just-moved")).toBe("true");
 
     act(() => {
@@ -1460,9 +1184,7 @@ describe("TaskList reorder feedback", () => {
         screen.getByTestId("reorder-live").textContent?.replace(/\u200B/g, ""),
       ).toBe("Moved archive1.rar to position 2"),
     );
-    const movedRow = screen
-      .getByText("archive1.rar")
-      .closest("[data-row-index]");
+    const movedRow = screen.getByText("archive1.rar").closest('[role="row"]');
     expect(movedRow?.getAttribute("data-just-moved")).toBe("true");
     expect(animate).not.toHaveBeenCalled();
   });
@@ -1573,6 +1295,10 @@ describe("TaskList focused row visibility", () => {
       previewNames: [],
       ...extra,
     });
+  }
+
+  function itemRows() {
+    return screen.getAllByRole("row");
   }
 
   it("scrolls the work area when the selection alone moves off screen", () => {

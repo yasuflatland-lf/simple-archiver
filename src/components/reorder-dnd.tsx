@@ -32,7 +32,6 @@ interface ReorderDndContextValue {
   /** Insertion gap g in [0, count]: the dragged row lands before row g. */
   overGap: number | null;
   count: number;
-  startImmediate: (index: number, event: RowPointerEvent) => void;
   startDeferred: (index: number, event: RowPointerEvent) => void;
   pointerMoveOnRow: (index: number, event: RowPointerEvent) => void;
   drop: () => void;
@@ -124,16 +123,6 @@ export function ReorderDndProvider({
     draggingRef.current = index;
     setDraggingIndex(index);
   }, []);
-
-  // Grip handle: there is nothing to click or select there, so start at once.
-  const startImmediate = useCallback(
-    (index: number, event: RowPointerEvent) => {
-      if (!enabled) return;
-      event.preventDefault();
-      arm(index);
-    },
-    [enabled, arm],
-  );
 
   // Row body: record the origin but defer arming until the pointer moves past the
   // threshold, so a plain click or a text selection is not mistaken for a drag.
@@ -236,7 +225,6 @@ export function ReorderDndProvider({
       draggingIndex,
       overGap,
       count,
-      startImmediate,
       startDeferred,
       pointerMoveOnRow,
       drop,
@@ -246,7 +234,6 @@ export function ReorderDndProvider({
       draggingIndex,
       overGap,
       count,
-      startImmediate,
       startDeferred,
       pointerMoveOnRow,
       drop,
@@ -268,7 +255,6 @@ interface ReorderRow {
   isDraggingAny: boolean;
   /** Which edge of this row to paint the insertion line on, if any. */
   dropEdge: DropEdge;
-  handleProps: { onPointerDown: (event: RowPointerEvent) => void };
   rowProps: {
     onPointerDown: (event: RowPointerEvent) => void;
     onPointerMove: (event: RowPointerEvent) => void;
@@ -283,7 +269,6 @@ const NON_DRAGGABLE_ROW: ReorderRow = {
   isDragging: false,
   isDraggingAny: false,
   dropEdge: null,
-  handleProps: { onPointerDown: () => {} },
   rowProps: {
     onPointerDown: () => {},
     onPointerMove: () => {},
@@ -304,7 +289,6 @@ export function useReorderRow(index: number): ReorderRow {
     draggingIndex,
     overGap,
     count,
-    startImmediate,
     startDeferred,
     pointerMoveOnRow,
     drop,
@@ -312,7 +296,7 @@ export function useReorderRow(index: number): ReorderRow {
 
   // Interior gap g renders as row g's top edge; the trailing gap (== count)
   // renders as the last row's bottom edge, so each gap draws exactly one line.
-  // The dragged row itself never shows an insertion line (it is already dimmed).
+  // The dragged row itself never shows an insertion line.
   const isLast = index === count - 1;
   const dropEdge: DropEdge =
     overGap === null || draggingIndex === index
@@ -328,20 +312,10 @@ export function useReorderRow(index: number): ReorderRow {
     isDragging: draggingIndex === index,
     isDraggingAny: draggingIndex !== null,
     dropEdge,
-    handleProps: {
-      onPointerDown: (event) => startImmediate(index, event),
-    },
     rowProps: {
       onPointerDown: (event) => {
-        // The grip starts its own immediate drag. Leave other controls to
-        // handle their own clicks and resize gestures.
         const target = event.target as HTMLElement;
-        if (
-          target.closest(
-            'button, a, input, [data-reorder-handle], [role="separator"]',
-          )
-        )
-          return;
+        if (target.closest('button, a, input, [role="separator"]')) return;
         startDeferred(index, event);
       },
       onPointerMove: (event) => pointerMoveOnRow(index, event),
