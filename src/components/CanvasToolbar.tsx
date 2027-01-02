@@ -1,10 +1,11 @@
 import { Plus } from "lucide-react";
-import { Fragment, useState } from "react";
+import { Fragment, type KeyboardEvent, useState } from "react";
 
 import { AddMenu } from "@/components/AddMenu";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Progress } from "@/components/ui/progress";
+import { useGlobalShortcuts } from "@/hooks/useGlobalShortcuts";
 import { useRunAction } from "@/hooks/useRunAction";
 import { canvasPhase } from "@/lib/canvas-phase";
 import {
@@ -13,7 +14,14 @@ import {
   type ToolbarActionId,
 } from "@/lib/canvas-toolbar";
 import { progressPercent } from "@/lib/format";
-import { openDirectory, runOrReportError } from "@/store/job-actions";
+import { currentPlatform } from "@/lib/platform";
+import { matchShortcut, shortcutLabel } from "@/lib/shortcuts";
+import {
+  addFilesViaDialog,
+  addFoldersViaDialog,
+  openDirectory,
+  runOrReportError,
+} from "@/store/job-actions";
 import { useJobStore } from "@/store/jobStore";
 
 const CLEAR_CONFIG = {
@@ -51,6 +59,47 @@ export function CanvasToolbar() {
   const [clearOpen, setClearOpen] = useState(false);
 
   const itemCount = items.length;
+  const phase = canvasPhase({
+    itemCount,
+    running,
+    hasSummary: summary !== null,
+    cleared,
+  });
+  const platform = currentPlatform();
+  const runEnabled = phase === "queued" && run.canRun;
+  useGlobalShortcuts({
+    platform,
+    handlers: {
+      run: () => {
+        // The modal Add menu traps focus and blocks the overwrite dialog.
+        if (document.querySelector('[role="menu"]')) return;
+        run.requestRun();
+      },
+      addFiles: addFilesViaDialog,
+      addFolders: addFoldersViaDialog,
+    },
+    enabled: {
+      run: runEnabled,
+      addFiles: phase !== "running",
+      addFolders: phase !== "running",
+    },
+  });
+  function onAddKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    if (
+      !runEnabled ||
+      event.defaultPrevented ||
+      matchShortcut(event, platform) !== "run"
+    )
+      return;
+    // Radix consumes modified Enter before the document shortcut can handle it.
+    event.preventDefault();
+    if (event.repeat || event.nativeEvent.isComposing) return;
+    if (document.querySelector('[aria-modal="true"]')) return;
+    run.requestRun();
+  }
+
+  const runTitle =
+    run.disabledReason || `Run (${shortcutLabel("run", platform)})`;
   const overallPercent =
     progress === null
       ? null
@@ -59,12 +108,7 @@ export function CanvasToolbar() {
           progress.overall.bytesTotal,
         );
   const { title, detail, hint, actions, showOverallProgress } = canvasToolbar({
-    phase: canvasPhase({
-      itemCount,
-      running,
-      hasSummary: summary !== null,
-      cleared,
-    }),
+    phase,
     itemCount,
     outputMode,
     readiness: run.readiness,
@@ -114,7 +158,8 @@ export function CanvasToolbar() {
               size="sm"
               aria-disabled={disabled || undefined}
               aria-describedby={disabled ? RUN_REASON_ID : undefined}
-              title={disabled ? run.disabledReason : undefined}
+              title={id === "run" ? runTitle : undefined}
+              onKeyDown={id === "add" ? onAddKeyDown : undefined}
               onClick={disabled || id === "add" ? undefined : handlers[id]}
             >
               {id === "add" && <Plus aria-hidden="true" />}

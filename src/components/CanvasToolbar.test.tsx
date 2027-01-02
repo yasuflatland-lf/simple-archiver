@@ -1,13 +1,28 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
+import { pickFiles, pickFolders } from "@/lib/dialog";
 import { openPath } from "@/lib/reveal";
 import { resetJobStore, useJobStore } from "@/store/jobStore";
 
 import { CanvasToolbar } from "./CanvasToolbar";
 
+vi.mock("@/lib/platform", () => ({ currentPlatform: () => "mac" }));
+vi.mock("@/lib/dialog", () => ({
+  pickFiles: vi.fn().mockResolvedValue(["/b.zip"]),
+  pickFolders: vi.fn().mockResolvedValue(["/folder"]),
+}));
 vi.mock("@/lib/reveal", () => ({ openPath: vi.fn() }));
+
+const pressMeta = (key: string, shiftKey = false) =>
+  fireEvent.keyDown(document, { key, metaKey: true, shiftKey });
 
 const button = (name: string) => screen.getByRole("button", { name });
 const labels = () => screen.getAllByRole("button").map((b) => b.textContent);
@@ -119,11 +134,135 @@ it("runs once with no hint when ready", () => {
   render(<CanvasToolbar />);
   expect(document.getElementById("run-disabled-reason")).toBeNull();
   const run = button("Run");
-  for (const attr of ["aria-disabled", "aria-describedby", "title"]) {
+  expect(run.title).toBe("Run (⌘↵)");
+  for (const attr of ["aria-disabled", "aria-describedby"]) {
     expect(run.hasAttribute(attr)).toBe(false);
   }
   fireEvent.click(run);
   expect(useJobStore.getState().runJob).toHaveBeenCalledOnce();
+});
+
+it("runs a ready queue with Meta+Enter", () => {
+  render(<CanvasToolbar />);
+  pressMeta("Enter");
+  expect(useJobStore.getState().runJob).toHaveBeenCalledOnce();
+});
+
+function pressEnterOnAdd(options: KeyboardEventInit = {}) {
+  const add = button("Add");
+  add.focus();
+  fireEvent.keyDown(add, { key: "Enter", ...options });
+}
+
+it("runs once on Meta+Enter with Add focused without opening the menu", () => {
+  render(<CanvasToolbar />);
+  pressEnterOnAdd({ metaKey: true });
+  expect(useJobStore.getState().runJob).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("menu")).toBeNull();
+});
+
+it.each([{ repeat: true }, { isComposing: true }])(
+  "suppresses both Run and the Add menu on Meta+Enter with %o",
+  (options) => {
+    render(<CanvasToolbar />);
+    pressEnterOnAdd({ metaKey: true, ...options });
+    expect(useJobStore.getState().runJob).not.toHaveBeenCalled();
+    expect(screen.queryByRole("menu")).toBeNull();
+  },
+);
+
+it("suppresses Meta+Enter on Add while a modal is open", () => {
+  render(<CanvasToolbar />);
+  fireEvent.click(button("Clear"));
+  pressEnterOnAdd({ metaKey: true });
+  expect(useJobStore.getState().runJob).not.toHaveBeenCalled();
+  expect(screen.queryByRole("menu")).toBeNull();
+});
+
+it("opens the Add menu on plain Enter", () => {
+  render(<CanvasToolbar />);
+  pressEnterOnAdd();
+  expect(screen.getByRole("menu")).toBeTruthy();
+  expect(useJobStore.getState().runJob).not.toHaveBeenCalled();
+});
+
+it("opens the Add menu on Meta+Enter when Run is disabled", () => {
+  useJobStore.setState({ draft: useJobStore.getInitialState().draft });
+  render(<CanvasToolbar />);
+  pressEnterOnAdd({ metaKey: true });
+  expect(screen.getByRole("menu")).toBeTruthy();
+  expect(useJobStore.getState().runJob).not.toHaveBeenCalled();
+});
+
+it("leaves Meta+Enter unhandled when the queue is not ready", () => {
+  useJobStore.setState(({ draft }) => ({
+    draft: { ...draft, outputDir: null },
+  }));
+  render(<CanvasToolbar />);
+  expect(pressMeta("Enter")).toBe(true);
+  expect(useJobStore.getState().runJob).not.toHaveBeenCalled();
+});
+
+it("ignores Run and Add shortcuts while running", () => {
+  useJobStore.setState({ running: true });
+  render(<CanvasToolbar />);
+  pressMeta("Enter");
+  pressMeta("o");
+  pressMeta("O", true);
+  expect(useJobStore.getState().runJob).not.toHaveBeenCalled();
+  expect(pickFiles).not.toHaveBeenCalled();
+  expect(pickFolders).not.toHaveBeenCalled();
+});
+
+it.each(["queued", "results"])(
+  "adds files and folders via shortcuts in %s",
+  async (phase) => {
+    const addItems = vi.fn();
+    useJobStore.setState({
+      addItems,
+      summary: phase === "results" ? summary : null,
+    });
+    render(<CanvasToolbar />);
+    if (phase === "results") {
+      pressMeta("Enter");
+      expect(useJobStore.getState().runJob).not.toHaveBeenCalled();
+    }
+    pressMeta("o");
+    expect(pickFiles).toHaveBeenCalledOnce();
+    await waitFor(() => expect(addItems).toHaveBeenCalledWith(["/b.zip"]));
+    pressMeta("O", true);
+    expect(pickFolders).toHaveBeenCalledOnce();
+    await waitFor(() => expect(addItems).toHaveBeenCalledWith(["/folder"]));
+  },
+);
+
+it("ignores Meta+Enter while the pointer-opened Add menu is open", () => {
+  useJobStore.setState((s) => ({
+    draft: { ...s.draft, outputMode: "folder", conflictPolicy: "overwrite" },
+  }));
+  render(<CanvasToolbar />);
+  fireEvent.pointerDown(button("Add"), { button: 0, ctrlKey: false });
+  const menu = screen.getByRole("menu");
+  expect(document.activeElement).toBe(menu);
+
+  fireEvent.keyDown(document.activeElement!, { key: "Enter", metaKey: true });
+
+  expect(screen.queryByRole("dialog", { hidden: true })).toBeNull();
+  expect(useJobStore.getState().runJob).not.toHaveBeenCalled();
+  expect(screen.getByRole("menu")).toBe(menu);
+});
+
+it("opens overwrite confirmation and ignores a second Meta+Enter", () => {
+  useJobStore.setState((s) => ({
+    draft: { ...s.draft, outputMode: "folder", conflictPolicy: "overwrite" },
+  }));
+  render(<CanvasToolbar />);
+  pressMeta("Enter");
+  expect(
+    screen.getByRole("dialog", { name: "Overwrite existing folders?" }),
+  ).toBeTruthy();
+  expect(pressMeta("Enter")).toBe(true);
+  expect(useJobStore.getState().runJob).not.toHaveBeenCalled();
 });
 
 it("requires confirmation to overwrite folders", () => {
